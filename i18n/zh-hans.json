@@ -26,7 +26,7 @@
 			"铁桶"
 		]
 	},
-	"skinname-citizen": "公民",
+	"skinname-citizen": "幻想乡少女",
 	"citizen-skin-desc": "一个美观、易用、响应式的MediaWiki皮肤，使扩展成为统一体验的一部分。最初为[https://starcitizen.tools/ Star Citizen Wiki]（星际公民wiki）而制作。",
 	"citizen-prefs-talkpage": "[[mw:Skin_talk:Citizen|讨论]]",
 	"citizen.css": "/* 这里所有CSS都会加载给Citizen皮肤的用户 */",

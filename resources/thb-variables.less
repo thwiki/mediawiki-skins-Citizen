@@ -98,17 +98,24 @@
   --mw-color-neutral-0: hsl(210, 3%, 12%);
 }
 
-// 默认亮色
-:root {
+// 手动选择日间模式
+:root.skin-theme-clientpref-day {
   .light-theme-vars();
 }
 
-// 用户手动选择深色：无条件
+// 手动选择夜间模式
 :root.skin-theme-clientpref-night {
   .dark-theme-vars();
 }
 
-// 用户选择跟随系统 + 系统为深色
+// 用户选择跟随系统 + 系统为日间
+@media (prefers-color-scheme: light) {
+  :root.skin-theme-clientpref-os {
+    .light-theme-vars();
+  }
+}
+
+// 用户选择跟随系统 + 系统为夜间
 @media (prefers-color-scheme: dark) {
   :root.skin-theme-clientpref-os {
     .dark-theme-vars();
@@ -462,8 +469,8 @@
  * `:root.citizen-feature-custom-width-clientpref-standard` 设 1080px，
  * 该文件在 skin.less 里晚于本文件加载，故这里加一级 html 提高特异性覆盖；
  * wide(1600px) / full(100vw) 两个偏好不受影响。 */
-html:root.citizen-feature-custom-width-clientpref-standard {
-	--width-layout: 1200px;
-	// 窄屏下 footer / 页头用 --width-page（上游等于 --width-layout），一起对齐
-	--width-page: 1200px;
-}
+// html:root.citizen-feature-custom-width-clientpref-standard {
+// 	--width-layout: 1200px;
+// 	// 窄屏下 footer / 页头用 --width-page（上游等于 --width-layout），一起对齐
+// 	--width-page: 1200px;
+// }

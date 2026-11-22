@@ -10,17 +10,18 @@
 	 * @return {string|null} 头像 URL；匿名或缺少配置时返回 null
 	 */
 	function getAvatarUrl() {
-		var userId = mw.user.getId();
-		if ( !userId ) {
-			return null;
-		}
 		var config = mw.config.get( 'wgAvatarConfig' );
 		if ( !config || !config.Avatar ) {
 			return null;
 		}
+
+		var userId = mw.user.getId();
+		if ( !userId ) {
+			userId = 'default';
+		}
+
 		return config.Avatar
 			.replace( /\$\{userid\}/g, userId )
-			.replace( /\$\{username\}/g, mw.user.getName() );
 	}
 
 	function init() {
@@ -36,8 +37,8 @@
 		img.className = 'thb-useravatar';
 		img.src = url;
 		img.alt = '';
-		img.width = 20;
-		img.height = 20;
+		img.width = 40;
+		img.height = 40;
 		icon.replaceWith( img );
 	}
 

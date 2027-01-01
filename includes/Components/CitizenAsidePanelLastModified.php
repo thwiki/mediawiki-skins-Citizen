@@ -4,8 +4,8 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Skins\Citizen\Components;
 
+use MediaWiki\Language\MessageLocalizer;
 use MediaWiki\Title\Title;
-use MessageLocalizer;
 
 /**
  * The page aside's Last modified panel.
@@ -27,10 +27,6 @@ class CitizenAsidePanelLastModified implements CitizenAsidePanel {
 		return $this->localizer->msg( 'citizen-page-info-lastmod' )->text();
 	}
 
-	public function getIcon(): string {
-		return 'history';
-	}
-
 	public function getOrder(): int {
 		return 10;
 	}
@@ -41,10 +37,6 @@ class CitizenAsidePanelLastModified implements CitizenAsidePanel {
 
 	public function getPlacement(): string {
 		return self::PLACEMENT_FLOW;
-	}
-
-	public function getModule(): ?string {
-		return null;
 	}
 
 	public function getTemplateData(): array {
@@ -63,7 +55,6 @@ class CitizenAsidePanelLastModified implements CitizenAsidePanel {
 			)->text(),
 			'datetime' => wfTimestamp( TS_ISO_8601, $this->lastModifiedData['timestamp'] ),
 			'date' => $this->lastModifiedData['date'],
-			'icon' => $this->getIcon(),
 		];
 	}
 }

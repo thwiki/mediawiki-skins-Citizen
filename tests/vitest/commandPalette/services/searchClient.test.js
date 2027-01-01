@@ -13,7 +13,9 @@ describe( 'createRestSearchClient', () => {
 	beforeEach( () => {
 		vi.restoreAllMocks();
 		mw.Title = mwTitle;
-		client = createRestSearchClient( '/w' );
+		// [THBWiki] createRestSearchClient 的参数为完整 REST 路径：init.js 传
+		// wgRestPath，未设置时回退 wgScriptPath + '/rest.php'，内部不再拼接。
+		client = createRestSearchClient( '/w/rest.php' );
 	} );
 
 	describe( 'processQuery', () => {
@@ -57,7 +59,7 @@ describe( 'createRestSearchClient', () => {
 			} ) );
 		}
 
-		it( 'builds the correct URL from scriptPath and query', async () => {
+		it( 'builds the correct URL from the REST path and query', async () => {
 			stubFetch( makeResponse( [] ) );
 
 			await client.fetchByQuery( 'cats', 5 );

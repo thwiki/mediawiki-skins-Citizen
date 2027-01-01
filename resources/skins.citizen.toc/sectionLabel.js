@@ -1,7 +1,7 @@
 const
 	{ TableOfContents } = require( './tableOfContents.js' ),
 	TOC_ID = 'citizen-toc',
-	SUMMARY_SELECTOR = '.citizen-dropdown-summary',
+	BUTTON_SELECTOR = '.citizen-dock__toc',
 	TRACKING_CLASS = 'citizen-toc--tracking',
 	CURRENT_CLASS = 'citizen-toc-current',
 	TRACK_CLASS = 'citizen-toc-current__track',
@@ -31,6 +31,7 @@ class SectionLabel {
 		this.toc = null;
 		this.track = null;
 		this.currentId = null;
+		this.button = null;
 	}
 
 	/**
@@ -84,7 +85,7 @@ class SectionLabel {
 		const forward = this.indexOf( id ) > this.indexOf( this.currentId );
 		this.currentId = text ? id : null;
 
-		this.toc.classList.toggle( TRACKING_CLASS, !!text );
+		this.button.classList.toggle( TRACKING_CLASS, !!text );
 
 		const leaving = this.track.querySelector( '.' + LINE_CLASS + ':not( .is-leaving )' );
 		const reduced = this.prefersReducedMotion();
@@ -113,6 +114,8 @@ class SectionLabel {
 		// Drop the enter classes first: two animations on one element is a
 		// cascade race, and the one it arrived with is meaningless now.
 		leaving.classList.remove( 'is-entering-below', 'is-entering-above' );
+		// Or the control is named by both sections until it is gone
+		leaving.setAttribute( 'aria-hidden', 'true' );
 		leaving.classList.add( 'is-leaving', forward ? 'is-leaving-above' : 'is-leaving-below' );
 		// The control can be hidden mid-swap — the card closing, a resize
 		// across the breakpoint — and a cancelled animation never ends.
@@ -141,21 +144,15 @@ class SectionLabel {
 	 */
 	init() {
 		this.toc = this.document.getElementById( TOC_ID );
-		const summary = this.toc && this.toc.querySelector( SUMMARY_SELECTOR );
-		if ( !summary ) {
+		this.button = this.document.querySelector( BUTTON_SELECTOR );
+		if ( !this.toc || !this.button ) {
 			return false;
 		}
 
-		// A div, not a span: Dropdown.less screen-reader-onlys every non-icon
-		// span that is a direct child of a summary, which is how the "Contents"
-		// label beside this is hidden. A span here would be clipped to 1px and
-		// the control would never grow.
-		const current = this.document.createElement( 'div' );
+		const current = this.document.createElement( 'span' );
+		// Part of the control's name, after its own label: speech input goes by
+		// the text that is on the control
 		current.className = CURRENT_CLASS;
-		// The control is already named "Contents" by its own label. Announcing
-		// the section here would name it twice, and the card marks the active
-		// row anyway.
-		current.setAttribute( 'aria-hidden', 'true' );
 
 		this.track = this.document.createElement( 'span' );
 		this.track.className = TRACK_CLASS;
@@ -166,7 +163,7 @@ class SectionLabel {
 		chevron.className = 'citizen-ui-icon mw-ui-icon-wikimedia-collapse';
 		current.appendChild( chevron );
 
-		summary.appendChild( current );
+		this.button.appendChild( current );
 		return true;
 	}
 }

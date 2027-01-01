@@ -47,7 +47,7 @@ function createSectionObserver( deps ) {
 
 	let elements = initialElements;
 	let /** @type {number | undefined} */ timeoutId;
-	let /** @type {Array<string>} */ currentIds = [];
+	let /** @type {Array<HTMLElement>} */ currentElements = [];
 
 	const observer = new IntersectionObserverCtor( ( entries ) => {
 		if ( entries.length === 0 ) {
@@ -90,14 +90,14 @@ function createSectionObserver( deps ) {
 		);
 
 		// Compare with previous active set — only fire if changed.
-		const activeIds = activeElements.map( ( el ) => el.id );
+		// By element, as heading wrappers have no id.
 		if (
-			activeIds.length !== currentIds.length ||
-			activeIds.some( ( id, i ) => id !== currentIds[ i ] )
+			activeElements.length !== currentElements.length ||
+			activeElements.some( ( el, i ) => el !== currentElements[ i ] )
 		) {
 			onIntersection( activeElements );
 		}
-		currentIds = activeIds;
+		currentElements = activeElements;
 
 		// When finished finding the intersecting element, stop observing all
 		// observed elements. The scroll event handler will be responsible for
@@ -136,39 +136,22 @@ function createSectionObserver( deps ) {
 		}
 	}
 
-	function bindScrollListener() {
-		win.addEventListener( 'scroll', handleScroll );
-	}
-
-	function unbindScrollListener() {
-		win.removeEventListener( 'scroll', handleScroll );
-	}
-
 	/**
 	 * Pauses intersection observation until `resume` is called.
 	 */
 	function pause() {
-		unbindScrollListener();
+		win.removeEventListener( 'scroll', handleScroll );
 		clearTimeout( timeoutId );
 		timeoutId = undefined;
 		// Assume current is no longer valid while paused.
-		currentIds = [];
+		currentElements = [];
 	}
 
 	/**
 	 * Resumes intersection observation.
 	 */
 	function resume() {
-		bindScrollListener();
-	}
-
-	/**
-	 * Cleans up event listeners and intersection observer. Should be called when
-	 * the observer is permanently no longer needed.
-	 */
-	function unmount() {
-		unbindScrollListener();
-		observer.disconnect();
+		win.addEventListener( 'scroll', handleScroll );
 	}
 
 	/**
@@ -180,21 +163,19 @@ function createSectionObserver( deps ) {
 		elements = list;
 	}
 
-	bindScrollListener();
+	resume();
 
 	/**
 	 * @typedef {Object} SectionObserver
 	 * @property {calcIntersection} calcIntersection
 	 * @property {pause} pause
 	 * @property {resume} resume
-	 * @property {unmount} unmount
 	 * @property {setElements} setElements
 	 */
 	return {
 		calcIntersection,
 		pause,
 		resume,
-		unmount,
 		setElements
 	};
 }

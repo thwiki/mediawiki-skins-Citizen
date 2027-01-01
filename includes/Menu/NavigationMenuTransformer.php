@@ -4,13 +4,13 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Skins\Citizen\Menu;
 
+use MediaWiki\Skin\SkinTemplate;
 use MediaWiki\SpecialPage\SpecialPageFactory;
-use SkinTemplate;
 
 /**
  * Applies Citizen's decoration to the navigation menus MediaWiki builds
- * for a page: icons, Codex button classes, and the menu reshuffling the
- * skin's header and user menu expect.
+ * for a page: icons, and the menu reshuffling the skin's header and user
+ * menu expect.
  *
  * This is not a hook handler. MediaWiki has no hook that fires late
  * enough to see every other extension's SkinTemplateNavigation changes
@@ -34,6 +34,13 @@ final class NavigationMenuTransformer {
 	 * resources/skins.citizen.notifications/components/App.vue.
 	 */
 	private const NOTIFICATIONS_PLACEHOLDER_ROWS = 5;
+
+	/**
+	 * The menu that takes the links to log in and to create an account out of
+	 * the user menu. The user info block draws them as buttons, under the
+	 * notice that the reader is not logged in.
+	 */
+	public const ACCOUNT_MENU = 'citizen-user-account';
 
 	public function __construct(
 		private readonly SpecialPageFactory $specialPageFactory
@@ -82,7 +89,7 @@ final class NavigationMenuTransformer {
 		}
 
 		if ( isset( $links['views'] ) ) {
-			$this->updateViewsMenu( $links );
+			$this->updateViewsMenu( $skin, $links );
 		}
 
 		return $notificationData;
@@ -92,12 +99,7 @@ final class NavigationMenuTransformer {
 	 * Update actions menu items
 	 */
 	private function updateActionsMenu( array &$links ): void {
-		// Most icons are not mapped yet in the actions menu
 		$iconMap = [
-			'delete' => 'trash',
-			'move' => 'move',
-			'protect' => 'lock',
-			'unprotect' => 'unLock',
 			// Extension:Purge
 			// Extension:SemanticMediaWiki
 			'purge' => 'reload',
@@ -138,17 +140,33 @@ final class NavigationMenuTransformer {
 		MenuItemDecorator::mapIconsToMenuItems( $links, 'associated-pages', $iconMap );
 		$this->mapManageWikiTabIcons( $skin, $links );
 		MenuItemDecorator::addIconsToMenuItems( $links, 'associated-pages' );
-		MenuItemDecorator::addButtonClassesToMenuItems( $links, 'associated-pages' );
+
+		foreach ( $links['associated-pages'] as $key => &$item ) {
+			$keyStr = (string)$key;
+			if ( $keyStr === 'talk' || str_ends_with( $keyStr, '_talk' ) ) {
+				$this->hideLabelBehindIcon( $item );
+			}
+		}
+	}
+
+	/**
+	 * Have a page tab show only its icon while it is in the bar. An item without
+	 * an icon keeps its label, as it would be blank otherwise.
+	 */
+	private function hideLabelBehindIcon( array &$item ): void {
+		if ( $item['icon'] ?? '' ) {
+			MenuItemDecorator::appendClassToItem( $item['link-class'], [ 'citizen-page-actions__icon-tab' ] );
+		}
 	}
 
 	/**
 	 * Icon the module tabs Extension:ManageWiki contributes through
 	 * SpecialPage::getAssociatedNavigationLinks().
 	 *
-	 * Core keys those tabs by ordinal position and gives them no id, so they
-	 * are matched on their target instead. Checking the page first keeps that
-	 * lookup off content pages, which carry an associated-pages menu of their
-	 * own but never these tabs.
+	 * Core builds the keys of those tabs from the page titles ManageWiki
+	 * returns, which can be localized, so they are matched on their target
+	 * instead. Checking the page first keeps that lookup off content pages,
+	 * which carry an associated-pages menu of their own but never these tabs.
 	 */
 	private function mapManageWikiTabIcons( SkinTemplate $skin, array &$links ): void {
 		$title = $skin->getTitle();
@@ -245,34 +263,38 @@ final class NavigationMenuTransformer {
 	 * Update user menu
 	 */
 	private function updateUserMenu( SkinTemplate $skin, array &$links ): void {
-		$user = $skin->getUser();
-		$isRegistered = $user->isRegistered();
-		$isTemp = $user->isTemp();
+		// The user info block already says that the reader is not logged in
+		unset( $links['user-menu']['anonuserpage'] );
 
-		if ( $isTemp ) {
-			// Remove temporary user page text and the temp username link from
-			// user menu — both are already shown in the user info header
-			unset( $links['user-menu']['tmpuserpage'] );
-			unset( $links['user-menu']['userpage'] );
-
-			// Move account links to appear right before the exit session link
-			$tail = [];
-			foreach ( [ 'createaccount', 'login', 'logout' ] as $key ) {
-				if ( isset( $links['user-menu'][$key] ) ) {
-					$tail[$key] = $links['user-menu'][$key];
-					unset( $links['user-menu'][$key] );
-				}
-			}
-			$links['user-menu'] += $tail;
-		} elseif ( $isRegistered ) {
-			// Remove user page link from user menu and recreate it in user info
-			unset( $links['user-menu']['userpage'] );
-		} else {
-			// Remove anon user page text from user menu and recreate it in user info
-			unset( $links['user-menu']['anonuserpage'] );
+		// The exit session link of a temporary account ends the menu
+		if ( $skin->getUser()->isTemp() && isset( $links['user-menu']['logout'] ) ) {
+			$logout = $links['user-menu']['logout'];
+			unset( $links['user-menu']['logout'] );
+			$links['user-menu']['logout'] = $logout;
 		}
 
 		MenuItemDecorator::addIconsToMenuItems( $links, 'user-menu' );
+		$this->moveAccountLinks( $skin, $links );
+	}
+
+	/**
+	 * Move the links to log in and to create an account into ACCOUNT_MENU,
+	 * logging in first. Core gives only the user menu its personal tools
+	 * format, so they take it here, which keeps their pt- ids, tooltips and
+	 * access keys.
+	 */
+	private function moveAccountLinks( SkinTemplate $skin, array &$links ): void {
+		$account = [];
+		foreach ( [ 'login', 'login-private', 'createaccount' ] as $key ) {
+			if ( isset( $links['user-menu'][$key] ) ) {
+				$account[$key] = $links['user-menu'][$key];
+				unset( $links['user-menu'][$key] );
+			}
+		}
+
+		if ( $account ) {
+			$links[self::ACCOUNT_MENU] = $skin->getPersonalToolsForMakeListItem( $account, true );
+		}
 	}
 
 	/**
@@ -285,19 +307,9 @@ final class NavigationMenuTransformer {
 	/**
 	 * Update views menu items
 	 */
-	private function updateViewsMenu( array &$links ): void {
-		// Most icons are not mapped yet in the views menu
+	private function updateViewsMenu( SkinTemplate $skin, array &$links ): void {
 		$iconMap = [
-			'view' => 'eye',
-			// View source button only appears when the user do not have permission
-			'viewsource' => 'editLock',
-			'history' => 'history',
-			'edit' => 'edit',
 			'view-foreign' => 'linkExternal',
-			// Extension:VisualEditor
-			've-edit' => 'edit',
-			// Extension:DiscussionTools
-			'addsection' => 'speechBubbleAdd',
 			// Extension:Page Forms
 			'formedit' => 'tableAddRowBefore'
 		];
@@ -307,19 +319,23 @@ final class NavigationMenuTransformer {
 			// Add a class so that we can make a merged button through CSS
 			MenuItemDecorator::appendClassToItem( $links['views']['ve-edit']['class'], [ 'citizen-ve-edit-merged' ] );
 			MenuItemDecorator::appendClassToItem( $links['views']['edit']['class'], [ 'citizen-ve-edit-merged' ] );
-			// Use wikiText icon instead of edit icon for source edit
-			$iconMap['edit'] = 'wikiText';
 		}
 
 		MenuItemDecorator::mapIconsToMenuItems( $links, 'views', $iconMap );
 		MenuItemDecorator::addIconsToMenuItems( $links, 'views' );
-		MenuItemDecorator::addButtonClassesToMenuItems( $links, 'views' );
 
-		// Make edit buttons progressive primary instead of quiet
-		foreach ( [ 'edit', 've-edit' ] as $key ) {
-			if ( isset( $links['views'][$key] ) ) {
-				MenuItemDecorator::setProgressiveAction( $links['views'][$key]['link-class'] );
-			}
+		// Core selects the view tab on diffs and old revisions too, where it leads
+		// to the latest revision. Menu.less hides selected tabs without this class.
+		$request = $skin->getRequest();
+		if (
+			isset( $links['views']['view'] ) &&
+			( $request->getCheck( 'diff' ) || $request->getInt( 'oldid' ) !== 0 )
+		) {
+			MenuItemDecorator::appendClassToItem( $links['views']['view']['class'], [ 'citizen-view-latest' ] );
+		}
+
+		if ( isset( $links['views']['history'] ) ) {
+			$this->hideLabelBehindIcon( $links['views']['history'] );
 		}
 	}
 }

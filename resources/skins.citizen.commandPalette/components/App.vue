@@ -32,8 +32,9 @@
 				:help-visible="helpVisible"
 				:expanded="flatItems.length > 0"
 				:active-descendant-id="activeDescendantId"
-				@exit-mode="exitMode"
+				@exit-mode="handleExitMode"
 				@close-help="orchCloseHelp"
+				@close="close"
 				@update:free-text="handleFreeTextUpdate( $event )"
 				@select-token="tokenInput.selectToken( $event )"
 				@remove-token="handleRemoveToken( $event )"
@@ -328,6 +329,13 @@ module.exports = exports = defineComponent( {
 			tokenInput.setFreeText( token.raw + tokenInput.freeText.value );
 		};
 
+		// The back button works with text still in the input. That text and any
+		// tags belong to the mode being left, so they go with it.
+		const handleExitMode = () => {
+			orch.exitMode();
+			tokenInput.clear();
+		};
+
 		// Backing out of a mode from an empty input hands the trigger the user
 		// typed back as literal text, so a title that starts with a trigger
 		// character is reachable. A mode entered from the list has no trigger
@@ -415,9 +423,16 @@ module.exports = exports = defineComponent( {
 		 * @param {number} newIndex The index received from the hover event.
 		 */
 		const handleHover = ( newIndex ) => {
-			if ( newIndex !== listNav.highlightedIndex.value ) {
-				listNav.highlightedIndex.value = newIndex;
+			if ( newIndex === listNav.highlightedIndex.value ) {
+				return;
 			}
+			// A focused action button belongs to the row being left, and
+			// Enter would press its counterpart on the hovered row.
+			if ( actionNav.isActive.value ) {
+				actionNav.deactivate();
+				focusInput();
+			}
+			listNav.highlightedIndex.value = newIndex;
 		};
 
 		const handleFreeTextUpdate = ( text ) => {
@@ -543,7 +558,6 @@ module.exports = exports = defineComponent( {
 			// Orchestration
 			activeMode: orch.activeMode,
 			activeModeContext: orch.activeModeContext,
-			exitMode: orch.exitMode,
 			query: orch.query,
 			displayedItems: orch.displayedItems,
 			flatItems,
@@ -557,6 +571,7 @@ module.exports = exports = defineComponent( {
 			tokenInput,
 			handleFreeTextUpdate,
 			handleRemoveToken,
+			handleExitMode,
 			// Keyboard
 			keyboard,
 			// Exposed at the top level so Vue unwraps the ref for the template.
@@ -607,7 +622,7 @@ module.exports = exports = defineComponent( {
 	overflow: hidden;
 	border: var( --border-base );
 	border-radius: var( --border-radius-medium );
-	box-shadow: var( --box-shadow-drop-xx-large );
+	box-shadow: var( --box-shadow-large );
 	// Steady-state width transition — when a mode flips the palette
 	// into gallery layout (or back), the modal eases between widths
 	// so the grid doesn't snap. The mount/unmount entrance and exit
@@ -766,16 +781,20 @@ module.exports = exports = defineComponent( {
 }
 
 // Detail panel slide-in
-.citizen-command-palette-detail-enter-active,
-.citizen-command-palette-detail-leave-active {
+.citizen-command-palette-detail-enter-active {
 	transition-timing-function: var( --transition-timing-function-ease-out );
 	transition-duration: var( --transition-duration-medium );
 	transition-property: flex, opacity;
 }
 
-.citizen-command-palette-detail-enter-from,
-.citizen-command-palette-detail-leave-to {
+.citizen-command-palette-detail-enter-from {
 	flex: 0;
 	opacity: 0;
+}
+
+// The two-pane layout is gone as soon as the detail is, so a panel that
+// lingers to fade out would drop below the list at full width.
+.citizen-command-palette-detail-leave-active {
+	display: none;
 }
 </style>

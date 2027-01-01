@@ -1,20 +1,22 @@
 @font-face {
-  font-family: "Material Symbols Outlined";
-  font-style: normal;
-  font-weight: 400;
-  src: url(https://gstatic.loli.net/s/materialsymbolsoutlined/v385/kJF1BvYX7BgnkSrUwT8OhrdQw4oELdPIeeII9v6oDMzByHX9rA6RzaxHMPdY43zj-jCxv3fzvRNU22ZXGJpEpjC_1v-p_4MrImHCIJIZrDCvHOej.woff2)
-    format("woff2");
+	font-family: 'Material Symbols Outlined';
+	font-style: normal;
+	font-weight: 400;
+	src:
+		url(https://gstatic.loli.net/s/materialsymbolsoutlined/v385/kJF1BvYX7BgnkSrUwT8OhrdQw4oELdPIeeII9v6oDMzByHX9rA6RzaxHMPdY43zj-jCxv3fzvRNU22ZXGJpEpjC_1v-p_4MrImHCIJIZrDCvHOej.woff2)
+		format( 'woff2' );
 }
 
 .thb-color() {
-  background-image: linear-gradient(360deg, #ff78c8 0%, #ffb354 100%);
+	background-image: linear-gradient( 360deg, #ff78c8 0%, #ffb354 100% );
 }
 
 .mw-logo-wordmark {
-  .thb-color();
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+	.thb-color();
+	color: transparent;
+	-webkit-background-clip: text;
+	/* stylelint-disable-next-line plugin/use-baseline -- 渐变文字需要 background-clip: text，上方已提供 -webkit- 前缀 */
+	background-clip: text;
 }
 
 /**
@@ -22,39 +24,39 @@
  * Styles for the site notice.
  */
 #siteNotice {
-  font-size: var(--mw-font-size-site-notice);
-  padding: 0;
+	padding: 0;
+	font-size: var( --mw-font-size-site-notice );
 
-  div {
-    margin: 0;
-  }
+	div {
+		margin: 0;
+	}
 
-  #localNotice {
-    padding: 10px 0;
-  }
+	#localNotice {
+		padding: 10px 0;
+	}
 
-  #scrollDiv {
-    width: 100%;
-    height: 1.5em;
-    line-height: 1.5em;
-    overflow: hidden;
+	#scrollDiv {
+		width: 100%;
+		height: 1.5em;
+		overflow: hidden;
+		line-height: 1.5em;
 
-    ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
+		ul {
+			padding: 0;
+			margin: 0;
+			list-style: none;
 
-      li {
-        list-style: none;
-        height: 1.5em;
-        margin: 0;
-        padding: 0;
-      }
-    }
-  }
+			li {
+				height: 1.5em;
+				padding: 0;
+				margin: 0;
+				list-style: none;
+			}
+		}
+	}
 }
 
-@thb-cdn: "https://static.thbwiki.cc";
+@thb-cdn: 'https://static.thbwiki.cc';
 
 /**
  * @file
@@ -62,399 +64,464 @@
  */
 
 .bg-image(@name) {
-  background-image: url("@{thb-cdn}/template/@{name}.png");
+	background-image: url( '@{thb-cdn}/template/@{name}.png' );
 }
 
 .page-content-header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-width: 0 1px 0 var(--mw-spacing-small);
-  border-style: solid;
-  border-color: var(--mw-border-color-content);
-  text-align: center;
-  max-width: max-content; // 建议保留这个，300px 会被覆盖
-  margin-left: auto;
-  margin-right: auto;
-  background-color: var(--mw-background-color-highlight);
-  background-position: -2px center;
-  background-repeat: no-repeat;
-  background-size: 100px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	max-width: max-content; // 建议保留这个，300px 会被覆盖
+	margin-right: auto;
+	margin-left: auto;
+	text-align: center;
+	background-color: var( --mw-background-color-highlight );
+	background-repeat: no-repeat;
+	background-position: -2px center;
+	background-size: 100px;
+	border-color: var( --mw-border-color-content );
+	border-style: solid;
+	border-width: 0 1px 0 var( --mw-spacing-small );
 
-  &::before {
-    content: "";
-    display: block;
-    height: 90px;
-    justify-content: space-between;
-    width: 90px;
-    flex: 0 0 90px;
-    order: 0;
-  }
+	&::before {
+		display: block;
+		flex: 0 0 90px;
+		justify-content: space-between;
+		order: 0;
+		width: 90px;
+		height: 90px;
+		content: '';
+	}
 
-  > div {
-    padding: var(--mw-spacing-medium) var(--mw-spacing-small);
-  }
+	> div {
+		padding: var( --mw-spacing-medium ) var( --mw-spacing-small );
+	}
 
-  // --- 边框颜色定义 ---
-  &.soft-type {
-    border-left-color: #fad67d;
-  }
-  &.book-type {
-    border-left-color: #c47dfa;
-  }
-  &.album-type {
-    border-left-color: #7dd5fa;
-  }
-  &.chara-type {
-    border-left-color: #7dfa8f;
-  }
-  &.video-type {
-    border-left-color: #ca7dfa;
-  }
-  &.goods-type {
-    border-left-color: #ffa500;
-  }
-  &.concept-type {
-    border-left-color: #a7abeb;
-  }
-  &.staff-type {
-    border-left-color: #0047ab;
-  }
-  &.spellcard {
-    border-left-color: #ffa500;
-  }
-  &.danmaku {
-    border-left-color: #f56c56;
-  }
-  &.music {
-    border-left-color: #d5fa6d;
-  }
-  &.place {
-    border-left-color: #9999ff;
-  }
-  &.prop {
-    border-left-color: #ff5e00;
-  }
-  &.event {
-    border-left-color: #9999ff;
-  }
-  &.circle {
-    border-left-color: #e16dca;
-  }
-  &.doujin-music {
-    border-left-color: #d5fa6d;
-  }
-  &.lyrics {
-    border-left-color: #57318a;
-  }
-  &.company {
-    border-left-color: #30d5c8;
-  }
-  &.related {
-    border-left-color: #41a0ff;
-  }
-  &.danger {
-    border-left-color: #ff0000;
-  }
-  &.robot {
-    border-left-color: #ff8900;
-  }
+	// --- 边框颜色定义 ---
+	&.soft-type {
+		border-left-color: #fad67d;
+	}
 
-  // --- 带特殊宽度的配置 ---
-  &.image {
-    max-width: max-content;
-    border-left-color: #ecb96e;
-    .bg-image(image);
-  }
-  &.sandbox {
-    max-width: max-content;
-    border-left-color: #fad67d;
-    .bg-image(sandbox);
+	&.book-type {
+		border-left-color: #c47dfa;
+	}
 
-    // 移动端隐藏提示框里的装饰图，避免占掉正文宽度（宽屏保留）
-    @media (max-width: @max-width-breakpoint-mobile) {
-      img {
-        display: none;
-      }
-    }
-  }
-  &.smw {
-    max-width: max-content;
-    border-left-color: #7d9efa;
-    .bg-image(smw);
-  }
+	&.album-type {
+		border-left-color: #7dd5fa;
+	}
 
-  // --- 背景图片定义（使用上面定义的 Mixin） ---
-  &.shanghai {
-    .bg-image(shanghai);
-  }
-  &.tasofro {
-    .bg-image(tasofro);
-  }
+	&.chara-type {
+		border-left-color: #7dfa8f;
+	}
 
-  &.book-1 {
-    .bg-image(book-1);
-  }
-  &.book-2 {
-    .bg-image(book-2);
-  }
-  &.book-3 {
-    .bg-image(book-3);
-  }
-  &.book-4 {
-    .bg-image(book-4);
-  }
+	&.video-type {
+		border-left-color: #ca7dfa;
+	}
 
-  &.related-doujin {
-    .bg-image(related-doujin);
-  }
-  &.related-game {
-    .bg-image(related-game);
-  }
-  &.related-com {
-    .bg-image(related-com);
-  }
+	&.goods-type {
+		border-left-color: #ffa500;
+	}
 
-  &.album-1 {
-    .bg-image(album-1);
-  }
-  &.album-2 {
-    .bg-image(album-2);
-  }
-  &.album-3 {
-    .bg-image(album-3);
-  }
+	&.concept-type {
+		border-left-color: #a7abeb;
+	}
 
-  &.character {
-    .bg-image(character);
-  }
-  &.past-character {
-    .bg-image(past-character);
-  }
-  &.spellcard {
-    .bg-image(spellcard);
-  }
-  &.danmaku {
-    .bg-image(danmaku);
-  }
-  &.music {
-    .bg-image(music);
-  }
-  &.place {
-    .bg-image(place);
-  }
-  &.prop {
-    .bg-image(prop);
-  }
-  &.related-character {
-    .bg-image(related-character);
-  }
-  &.non-touhou {
-    .bg-image(non-touhou);
-  }
-  &.event {
-    .bg-image(event);
-  }
-  &.circle {
-    .bg-image(circle);
-  }
-  &.doujin-music {
-    .bg-image(doujin-music);
-  }
-  &.doujinshi {
-    .bg-image(doujinshi);
-  }
-  &.doujin-album {
-    .bg-image(doujin-album);
-  }
-  &.doujin-soft {
-    .bg-image(doujin-soft);
-  }
-  &.doujin-video {
-    .bg-image(doujin-video);
-  }
-  &.lyrics {
-    .bg-image(lyrics);
-  }
+	&.staff-type {
+		border-left-color: #0047ab;
+	}
 
-  &.goods-1 {
-    .bg-image(goods-1);
-  }
-  &.goods-2 {
-    .bg-image(goods-2);
-  }
+	&.spellcard {
+		border-left-color: #ffa500;
+	}
 
-  &.dance-video {
-    .bg-image(dance-video);
-  }
-  &.mugen {
-    .bg-image(mugen);
-  }
-  &.doujin-other {
-    .bg-image(doujin-other);
-  }
-  &.doujin-character {
-    .bg-image(doujin-character);
-  }
-  &.doujin-content {
-    .bg-image(doujin-content);
-  }
-  &.change-character {
-    .bg-image(change-character);
-  }
+	&.danmaku {
+		border-left-color: #f56c56;
+	}
 
-  &.concept-1 {
-    .bg-image(concept-1);
-  }
-  &.concept-2 {
-    .bg-image(concept-2);
-  }
+	&.music {
+		border-left-color: #d5fa6d;
+	}
 
-  &.list {
-    .bg-image(list);
-  }
-  &.dialogue {
-    .bg-image(dialogue);
-  }
-  &.omake {
-    .bg-image(omake);
-  }
-  &.company {
-    .bg-image(company);
-  }
-  &.staff {
-    .bg-image(staff);
-  }
-  &.doujin-staff {
-    .bg-image(doujin-staff);
-  }
-  &.related {
-    .bg-image(related);
-  }
-  &.help {
-    .bg-image(help);
-  }
-  &.guide {
-    .bg-image(guide);
-  }
-  &.danger {
-    .bg-image(danger);
-  }
-  &.robot {
-    .bg-image(robot);
-  }
+	&.place {
+		border-left-color: #99f;
+	}
 
-  &.com-related-game {
-    .bg-image(com-related-game);
-  }
-  &.com-game {
-    .bg-image(com-game);
-  }
-  &.com-mobile-game {
-    .bg-image(com-mobile-game);
-  }
-  &.com-book {
-    .bg-image(com-book);
-  }
-  &.com-event {
-    .bg-image(com-event);
-  }
+	&.prop {
+		border-left-color: #ff5e00;
+	}
+
+	&.event {
+		border-left-color: #99f;
+	}
+
+	&.circle {
+		border-left-color: #e16dca;
+	}
+
+	&.doujin-music {
+		border-left-color: #d5fa6d;
+	}
+
+	&.lyrics {
+		border-left-color: #57318a;
+	}
+
+	&.company {
+		border-left-color: #30d5c8;
+	}
+
+	&.related {
+		border-left-color: #41a0ff;
+	}
+
+	&.danger {
+		border-left-color: #f00;
+	}
+
+	&.robot {
+		border-left-color: #ff8900;
+	}
+
+	// --- 带特殊宽度的配置 ---
+	&.image {
+		max-width: max-content;
+		border-left-color: #ecb96e;
+		.bg-image(image);
+	}
+
+	&.sandbox {
+		max-width: max-content;
+		border-left-color: #fad67d;
+		.bg-image(sandbox);
+
+		// 移动端隐藏提示框里的装饰图，避免占掉正文宽度（宽屏保留）
+		@media ( max-width: @max-width-breakpoint-mobile ) {
+			img {
+				display: none;
+			}
+		}
+	}
+
+	&.smw {
+		max-width: max-content;
+		border-left-color: #7d9efa;
+		.bg-image(smw);
+	}
+
+	/* stylelint-disable no-duplicate-selectors -- 类型颜色与背景图片分节定义，同名选择器有意重复 */
+	// --- 背景图片定义（使用上面定义的 Mixin） ---
+	&.shanghai {
+		.bg-image(shanghai);
+	}
+
+	&.tasofro {
+		.bg-image(tasofro);
+	}
+
+	&.book-1 {
+		.bg-image(book-1);
+	}
+
+	&.book-2 {
+		.bg-image(book-2);
+	}
+
+	&.book-3 {
+		.bg-image(book-3);
+	}
+
+	&.book-4 {
+		.bg-image(book-4);
+	}
+
+	&.related-doujin {
+		.bg-image(related-doujin);
+	}
+
+	&.related-game {
+		.bg-image(related-game);
+	}
+
+	&.related-com {
+		.bg-image(related-com);
+	}
+
+	&.album-1 {
+		.bg-image(album-1);
+	}
+
+	&.album-2 {
+		.bg-image(album-2);
+	}
+
+	&.album-3 {
+		.bg-image(album-3);
+	}
+
+	&.character {
+		.bg-image(character);
+	}
+
+	&.past-character {
+		.bg-image(past-character);
+	}
+
+	&.spellcard {
+		.bg-image(spellcard);
+	}
+
+	&.danmaku {
+		.bg-image(danmaku);
+	}
+
+	&.music {
+		.bg-image(music);
+	}
+
+	&.place {
+		.bg-image(place);
+	}
+
+	&.prop {
+		.bg-image(prop);
+	}
+
+	&.related-character {
+		.bg-image(related-character);
+	}
+
+	&.non-touhou {
+		.bg-image(non-touhou);
+	}
+
+	&.event {
+		.bg-image(event);
+	}
+
+	&.circle {
+		.bg-image(circle);
+	}
+
+	&.doujin-music {
+		.bg-image(doujin-music);
+	}
+
+	&.doujinshi {
+		.bg-image(doujinshi);
+	}
+
+	&.doujin-album {
+		.bg-image(doujin-album);
+	}
+
+	&.doujin-soft {
+		.bg-image(doujin-soft);
+	}
+
+	&.doujin-video {
+		.bg-image(doujin-video);
+	}
+
+	&.lyrics {
+		.bg-image(lyrics);
+	}
+
+	&.goods-1 {
+		.bg-image(goods-1);
+	}
+
+	&.goods-2 {
+		.bg-image(goods-2);
+	}
+
+	&.dance-video {
+		.bg-image(dance-video);
+	}
+
+	&.mugen {
+		.bg-image(mugen);
+	}
+
+	&.doujin-other {
+		.bg-image(doujin-other);
+	}
+
+	&.doujin-character {
+		.bg-image(doujin-character);
+	}
+
+	&.doujin-content {
+		.bg-image(doujin-content);
+	}
+
+	&.change-character {
+		.bg-image(change-character);
+	}
+
+	&.concept-1 {
+		.bg-image(concept-1);
+	}
+
+	&.concept-2 {
+		.bg-image(concept-2);
+	}
+
+	&.list {
+		.bg-image(list);
+	}
+
+	&.dialogue {
+		.bg-image(dialogue);
+	}
+
+	&.omake {
+		.bg-image(omake);
+	}
+
+	&.company {
+		.bg-image(company);
+	}
+
+	&.staff {
+		.bg-image(staff);
+	}
+
+	&.doujin-staff {
+		.bg-image(doujin-staff);
+	}
+
+	&.related {
+		.bg-image(related);
+	}
+
+	&.help {
+		.bg-image(help);
+	}
+
+	&.guide {
+		.bg-image(guide);
+	}
+
+	&.danger {
+		.bg-image(danger);
+	}
+
+	&.robot {
+		.bg-image(robot);
+	}
+	/* stylelint-enable no-duplicate-selectors */
+
+	&.com-related-game {
+		.bg-image(com-related-game);
+	}
+
+	&.com-game {
+		.bg-image(com-game);
+	}
+
+	&.com-mobile-game {
+		.bg-image(com-mobile-game);
+	}
+
+	&.com-book {
+		.bg-image(com-book);
+	}
+
+	&.com-event {
+		.bg-image(com-event);
+	}
 }
 
 .mw-body hr {
-  color: var(--mw-color-primary-50);
-  background-color: var(--mw-color-primary-50);
+	color: var( --mw-color-primary-50 );
+	background-color: var( --mw-color-primary-50 );
 }
 
 .mw-body h1,
 .mw-body h2,
 .mw-body h3,
 .mw-body h4 {
-  border-bottom: var(--mw-border-width-thick) solid var(--mw-color-secondary-50);
+	border-bottom: var( --mw-border-width-thick ) solid var( --mw-color-secondary-50 );
 }
 
 .mw-body h4,
 .mw-body h5,
 .mw-body h6 {
-  font-weight: bold;
+	font-weight: bold;
 }
 
 .mw-body h3,
 .mw-body h4,
 .mw-body h5,
 .mw-body h6 {
-  line-height: var(--mw-line-height-base);
-  margin-top: 0;
-  margin-bottom: 0;
-  padding-bottom: 0;
+	padding-bottom: 0;
+	margin-top: 0;
+	margin-bottom: 0;
+	line-height: var( --mw-line-height-base );
 }
 
 .mw-body h1,
 .mw-body-content h1,
 .mw-body-content h2 {
-  margin-bottom: var(--mw-spacing-small);
-  padding: 0;
-  line-height: var(--mw-line-height-heading);
+	padding: 0;
+	margin-bottom: var( --mw-spacing-small );
+	line-height: var( --mw-line-height-heading );
 }
 
 .mw-body h1,
 .mw-body-content h1 {
-  font-size: var(--mw-font-size-heading-1);
-  padding-left: var(--mw-spacing-x-small);
-  clear: left;
+	clear: left;
+	padding-left: var( --mw-spacing-x-small );
+	font-size: var( --mw-font-size-heading-1 );
 }
 
 .mw-body h1 {
-  margin-top: var(--mw-spacing-medium);
+	margin-top: var( --mw-spacing-medium );
 }
 
 .mw-body h2 {
-  margin-top: var(--mw-spacing-medium);
-  font-size: var(--mw-font-size-heading-2);
-  clear: both;
-  background-image: var(--mw-icon-h2);
-  background-repeat: no-repeat;
-  background-position: left 10%;
-  padding-left: calc(
-    var(--mw-font-size-heading-2) + var(--mw-spacing-2x-small)
-  );
-  background-size: var(--mw-font-size-heading-2);
+	clear: both;
+	padding-left: calc( var( --mw-font-size-heading-2 ) + var( --mw-spacing-2x-small ) );
+	margin-top: var( --mw-spacing-medium );
+	font-size: var( --mw-font-size-heading-2 );
+	background-image: var( --mw-icon-h2 );
+	background-repeat: no-repeat;
+	background-position: left 10%;
+	background-size: var( --mw-font-size-heading-2 );
 }
 
 .mw-body .noclear ~ h2 {
-  clear: none;
+	clear: none;
 }
 
 .mw-body .allclear ~ h2 {
-  clear: both;
+	clear: both;
 }
 
 .mw-body h3 {
-  font-size: var(--mw-font-size-heading-3);
-  font-weight: normal;
-  padding-top: 0;
-  margin: var(--mw-spacing-small) 0;
-  background-image: var(--mw-icon-h3);
-  background-repeat: no-repeat;
-  background-position: left 40%;
-  padding-left: calc(
-    var(--mw-font-size-heading-3) + var(--mw-spacing-2x-small)
-  );
-  background-size: var(--mw-font-size-heading-3);
+	padding-top: 0;
+	padding-left: calc( var( --mw-font-size-heading-3 ) + var( --mw-spacing-2x-small ) );
+	margin: var( --mw-spacing-small ) 0;
+	font-size: var( --mw-font-size-heading-3 );
+	font-weight: normal;
+	background-image: var( --mw-icon-h3 );
+	background-repeat: no-repeat;
+	background-position: left 40%;
+	background-size: var( --mw-font-size-heading-3 );
 }
 
 .mw-body h4 {
-  font-size: 18px;
+	font-size: 18px;
 }
 
 .mw-body h5 {
-  font-size: 16px;
-  border-bottom: var(--mw-border-width-base) solid var(--mw-color-secondary-50);
+	font-size: 16px;
+	border-bottom: var( --mw-border-width-base ) solid var( --mw-color-secondary-50 );
 }
 
 .mw-body h6 {
-  font-size: 15px;
-  border-bottom: none;
+	font-size: 15px;
+	border-bottom: 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -488,361 +555,355 @@
 .class-bd-color( danger );
 
 .bg-color-odd-even {
-  &:nth-child(odd) {
-    background-color: var(--mw-color-neutral-10) !important;
-  }
-  &:nth-child(even) {
-    background-color: var(--mw-color-neutral-30) !important;
-  }
+	&:nth-child( odd ) {
+		background-color: var( --mw-color-neutral-10 ) !important;
+	}
+
+	&:nth-child( even ) {
+		background-color: var( --mw-color-neutral-30 ) !important;
+	}
 }
 
 /* ── 侧栏菜单（Citizen 抽屉）：MenuSidebar 的结构化输出 ───────────────── */
 .thb-menu {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+	padding: 0;
+	margin: 0;
+	list-style: none;
 
-  &--sub {
-    padding-inline-start: var(--space-md);
-  }
+	&--sub {
+		padding-inline-start: var( --space-md );
+	}
 }
 
 .thb-submenu {
-  &__summary {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    padding-inline-end: var(--space-md);
-    cursor: pointer;
-    list-style: none;
+	&__summary {
+		display: flex;
+		gap: var( --space-xs );
+		align-items: center;
+		padding-inline-end: var( --space-md );
+		cursor: pointer;
+		list-style: none;
 
-    &::-webkit-details-marker {
-      display: none;
-    }
+		&::-webkit-details-marker {
+			display: none;
+		}
 
-    > a {
-      flex: 1;
-      min-width: 0;
-    }
-  }
+		> a {
+			flex: 1;
+			min-width: 0;
+		}
+	}
 
-  &__chevron {
-    flex: none;
-    inline-size: 0.5rem;
-    block-size: 0.5rem;
-    border-inline-end: 2px solid currentColor;
-    border-block-end: 2px solid currentColor;
-    transform: rotate(45deg);
-    transition: transform var(--transition-hover);
-  }
+	&__chevron {
+		flex: none;
+		inline-size: 0.5rem;
+		block-size: 0.5rem;
+		border-block-end: 2px solid currentcolor;
+		border-inline-end: 2px solid currentcolor;
+		transform: rotate( 45deg );
+		transition: transform var( --transition-hover );
+	}
 
-  &[open] > .thb-submenu__summary .thb-submenu__chevron {
-    transform: rotate(225deg);
-  }
+	&[ open ] > .thb-submenu__summary .thb-submenu__chevron {
+		transform: rotate( 225deg );
+	}
 }
 
 /* 结构化模式下核心仍会渲染一个空的 <ul>，隐藏掉避免多出空白 */
-.citizen-menu__content > .citizen-menu__content-list:not(:has(li)) {
-  display: none;
+.citizen-menu__content > .citizen-menu__content-list:not( :has( li ) ) {
+	display: none;
 }
 
 .mw-list-item {
-  > a,
-  > .thb-submenu > .thb-submenu__summary:not(:has(a)),
-  > .thb-submenu > .thb-submenu__summary > a {
-    &::before {
-      font-family: "Material Symbols Outlined";
-      font-weight: normal;
-      font-style: normal;
-      display: inline-block;
-      line-height: 1;
-      text-transform: none;
-      letter-spacing: normal;
-      word-wrap: normal;
-      white-space: nowrap;
-      direction: ltr;
-      user-select: none;
-      font-size: calc(var(--size-icon) + 1px);
-      margin: -1px;
-      -webkit-font-feature-settings: "liga";
-      -webkit-font-smoothing: antialiased;
-      font-variation-settings:
-        "FILL" 0,
-        "wght" 400,
-        "GRAD" 0,
-        "opsz" 24;
-    }
-  }
-  > .thb-submenu > .thb-submenu__summary:not(:has(a))::before {
-    padding-inline-start: var(--space-md);
-    margin-inline-end: calc(-1 * var(--space-md));
-  }
+	> a,
+	> .thb-submenu > .thb-submenu__summary:not( :has( a ) ),
+	> .thb-submenu > .thb-submenu__summary > a {
+		&::before {
+			display: inline-block;
+			margin: -1px;
+			font-family: 'Material Symbols Outlined', sans-serif;
+			font-size: calc( var( --size-icon ) + 1px );
+			font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+			font-style: normal;
+			font-weight: normal;
+			-webkit-font-feature-settings: 'liga';
+			line-height: 1;
+			text-transform: none;
+			letter-spacing: normal;
+			word-wrap: normal;
+			white-space: nowrap;
+			user-select: none;
+			direction: ltr;
+			-webkit-font-smoothing: antialiased;
+		}
+	}
+
+	> .thb-submenu > .thb-submenu__summary:not( :has( a ) )::before {
+		padding-inline-start: var( --space-md );
+		margin-inline-end: calc( -1 * var( --space-md ) );
+	}
 }
 
 .mw-list-icon(@id, @icon) {
-  [id="@{id}"] > a::before,
-  [id="@{id}"] > .thb-submenu > .thb-submenu__summary:not(:has(a))::before,
-  [id="@{id}"] > .thb-submenu > .thb-submenu__summary > a::before {
-    content: "@{icon}";
-  }
+	[ id='@{id}' ] > a::before,
+	[ id='@{id}' ] > .thb-submenu > .thb-submenu__summary:not( :has( a ) )::before,
+	[ id='@{id}' ] > .thb-submenu > .thb-submenu__summary > a::before {
+		content: '@{icon}';
+	}
 }
 
 // 常用
-.mw-list-icon("n-首页", "home");
-.mw-list-icon("n-ZUN", "beer_meal");
-.mw-list-icon("n-近期新闻", "news");
-.mw-list-icon("n-沙盒", "science");
-.mw-list-icon("n-讨论_讨论板", "forum");
-.mw-list-icon("n-THBWiki_计划表", "group_add");
+.mw-list-icon('n-首页', 'home');
+.mw-list-icon('n-ZUN', 'beer_meal');
+.mw-list-icon('n-近期新闻', 'news');
+.mw-list-icon('n-沙盒', 'science');
+.mw-list-icon('n-讨论_讨论板', 'forum');
+.mw-list-icon('n-THBWiki_计划表', 'group_add');
 
 // 官方作品
-.mw-list-icon("n-官方游戏", "stadia_controller");
-.mw-list-icon("n-官方音乐CD", "headphones");
-.mw-list-icon("n-官方书籍", "book");
-.mw-list-icon("n-官方出版物", "book");
-.mw-list-icon("n-官方角色列表", "groups");
-.mw-list-icon("n-东方公式资料源", "library_books");
-.mw-list-icon("n-游戏攻略", "local_library");
-.mw-list-icon("n-东方相关活动", "celebration");
-.mw-list-icon("n-其他相关项目", "assignment");
+.mw-list-icon('n-官方游戏', 'stadia_controller');
+.mw-list-icon('n-官方音乐CD', 'headphones');
+.mw-list-icon('n-官方书籍', 'book');
+.mw-list-icon('n-官方出版物', 'book');
+.mw-list-icon('n-官方角色列表', 'groups');
+.mw-list-icon('n-东方公式资料源', 'library_books');
+.mw-list-icon('n-游戏攻略', 'local_library');
+.mw-list-icon('n-东方相关活动', 'celebration');
+.mw-list-icon('n-其他相关项目', 'assignment');
 
 // 功能与帮助
-.mw-list-icon("n-特殊_最近更改", "edit_note");
-.mw-list-icon("n-Special_RecentChanges", "edit_note");
-.mw-list-icon("n-特殊_随机页面", "shuffle");
-.mw-list-icon("n-Special_Randompage", "shuffle");
-.mw-list-icon("n-新建词条", "new_window");
-.mw-list-icon("n-帮助_词条编写规范", "menu_book");
-.mw-list-icon("n-_分类_帮助文档", "help_center");
+.mw-list-icon('n-特殊_最近更改', 'edit_note');
+.mw-list-icon('n-Special_RecentChanges', 'edit_note');
+.mw-list-icon('n-特殊_随机页面', 'shuffle');
+.mw-list-icon('n-Special_Randompage', 'shuffle');
+.mw-list-icon('n-新建词条', 'new_window');
+.mw-list-icon('n-帮助_词条编写规范', 'menu_book');
+.mw-list-icon('n-_分类_帮助文档', 'help_center');
 
 // 其他
-.mw-list-icon("n-特殊_管理员列表", "supervisor_account");
-.mw-list-icon("n-用户讨论_JoesSR", "supervisor_account");
-.mw-list-icon("n-THBWiki_关于", "info");
-.mw-list-icon("n-THBWiki_捐款", "volunteer_activism");
-.mw-list-icon("n-http___touhou.vote_", "how_to_vote");
-.mw-list-icon("n-东深见讲坛", "speaker_notes");
-.mw-list-icon("n-https___cd.thwiki.cc_quizen", "music_cast");
-.mw-list-icon("n-https___cd.thwiki.cc_quiz", "music_cast");
-.mw-list-icon("n-https___map.thwiki.cc_", "map");
+.mw-list-icon('n-特殊_管理员列表', 'supervisor_account');
+.mw-list-icon('n-用户讨论_JoesSR', 'supervisor_account');
+.mw-list-icon('n-THBWiki_关于', 'info');
+.mw-list-icon('n-THBWiki_捐款', 'volunteer_activism');
+.mw-list-icon('n-http___touhou.vote_', 'how_to_vote');
+.mw-list-icon('n-东深见讲坛', 'speaker_notes');
+.mw-list-icon('n-https___cd.thwiki.cc_quizen', 'music_cast');
+.mw-list-icon('n-https___cd.thwiki.cc_quiz', 'music_cast');
+.mw-list-icon('n-https___map.thwiki.cc_', 'map');
 
 /* MenuSidebar 注入的菜单树：纯文本/分组标题与链接行对齐。
  * 分组标题在 <summary> 里，不是 li 的直接子元素，所以两条选择器都要写。 */
 .thb-menu__item > .thb-menu__label,
 .thb-submenu__summary > .thb-menu__label {
-  display: flex;
-  align-items: center;
-  min-block-size: 2.25rem;
-  padding-inline-start: var(--space-md);
-  color: var(--color-base);
+	display: flex;
+	align-items: center;
+	min-block-size: 2.25rem;
+	padding-inline-start: var( --space-md );
+	color: var( --color-base );
 }
 
 .thb-submenu__summary > .thb-menu__label {
-  flex: 1;
-  min-inline-size: 0;
-  padding-inline-end: 0;
+	flex: 1;
+	min-inline-size: 0;
+	padding-inline-end: 0;
 }
 
 /* [THBWiki] 登录用户的头像：替换 Citizen 用户菜单按钮里的通用 userAvatar 图标 */
 .citizen-userMenu .thb-useravatar {
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  pointer-events: none;
-  user-select: none;
+	width: 40px;
+	height: 40px;
+	aspect-ratio: 1 / 1;
+	pointer-events: none;
+	user-select: none;
+	object-fit: cover;
+	border-radius: 50%;
 }
 
 .disambig-box {
-  display: flex;
-  align-items: center;
-  clear: both;
-  margin: var(--mw-spacing-small) 0;
-  border: var(--mw-border-width-base) solid var(--mw-border-color-content);
-  background: var(--mw-background-color-highlight);
+	clear: both;
+	display: flex;
+	align-items: center;
+	margin: var( --mw-spacing-small ) 0;
+	background: var( --mw-background-color-highlight );
+	border: var( --mw-border-width-base ) solid var( --mw-border-color-content );
 }
 
 .disambig-box-image {
-  padding: var(--mw-spacing-2x-small) var(--mw-spacing-small);
+	padding: var( --mw-spacing-2x-small ) var( --mw-spacing-small );
 }
 
 .disambig-box-text {
-  justify-content: space-between;
-  width: 0;
-  flex: 1 1 0;
-  order: 1;
-  padding: var(--mw-spacing-2x-small) var(--mw-spacing-small);
+	flex: 1 1 0;
+	justify-content: space-between;
+	order: 1;
+	width: 0;
+	padding: var( --mw-spacing-2x-small ) var( --mw-spacing-small );
 }
 
 .mw-body-content table.wikitable > caption {
-  font-weight: bold;
-  border: var(--mw-border-width-base) solid var(--mw-border-color-highlight);
-  background-color: var(--mw-background-color-suppress);
-  margin-left: auto;
-  margin-right: auto;
+	margin-right: auto;
+	margin-left: auto;
+	font-weight: bold;
+	background-color: var( --mw-background-color-suppress );
+	border: var( --mw-border-width-base ) solid var( --mw-border-color-highlight );
 }
 
 .mw-body-content table.wikitable3 {
-  margin: 1em 1em 1em 0;
-  color: var(--mw-color-base);
-  background-color: var(--mw-color-info-10);
-  border: var(--mw-border-width-base) solid var(--mw-color-neutral-50);
-  border-collapse: collapse;
+	margin: 1em 1em 1em 0;
+	color: var( --mw-color-base );
+	border-collapse: collapse;
+	background-color: var( --mw-color-info-10 );
+	border: var( --mw-border-width-base ) solid var( --mw-color-neutral-50 );
 }
 
 .mw-body-content table.wikitable3 > tr,
 .mw-body-content table.wikitable3 > * > tr {
-  border: var(--mw-border-width-base) solid var(--mw-color-neutral-50);
+	border: var( --mw-border-width-base ) solid var( --mw-color-neutral-50 );
 }
 
 .mw-body-content table.wikitable3 > tr > th,
 .mw-body-content table.wikitable3 > * > tr > th {
-  border: var(--mw-border-width-base) solid var(--mw-color-neutral-50);
-  background-color: var(--mw-color-info-30);
-  padding: 0.25em;
-  text-align: center;
+	padding: 0.25em;
+	text-align: center;
+	background-color: var( --mw-color-info-30 );
+	border: var( --mw-border-width-base ) solid var( --mw-color-neutral-50 );
 }
 
 .mw-body-content table.wikitable3 > tr > td,
 .mw-body-content table.wikitable3 > * > tr > td {
-  border: var(--mw-border-width-base) solid var(--mw-color-neutral-50);
-  padding: 0.25em;
+	padding: 0.25em;
+	border: var( --mw-border-width-base ) solid var( --mw-color-neutral-50 );
 }
 
 .mw-body-content table.wikitable3 > caption {
-  border: var(--mw-border-width-base) solid var(--mw-color-neutral-50);
-  margin-left: inherit;
-  margin-right: inherit;
+	margin-right: inherit;
+	margin-left: inherit;
+	border: var( --mw-border-width-base ) solid var( --mw-color-neutral-50 );
 }
 
 .mw-body-content table th.headerSort {
-  border-bottom: var(--mw-border-width-thick) solid var(--mw-color-link-menu);
+	border-bottom: var( --mw-border-width-thick ) solid var( --mw-color-link-menu );
 }
 
 .mw-body-content table th.headerSortDown {
-  border-bottom-color: var(--mw-color-secondary-50);
+	border-bottom-color: var( --mw-color-secondary-50 );
 }
 
 .mw-body-content table th.headerSortUp {
-  border-bottom-color: var(--mw-color-primary-50);
+	border-bottom-color: var( --mw-color-primary-50 );
 }
 
 // 提取公共的图片路径变量，方便以后统一修改
-@list-url: "@{thb-cdn}/skin/list";
+@list-url: '@{thb-cdn}/skin/list';
 
 // 提取列表样式的混入（Mixin）
 .list-style(@type, @img) {
-  list-style-type: @type;
-  list-style-image: url("@{list-url}/@{img}.png");
+	list-style-type: @type;
+	list-style-image: url( '@{list-url}/@{img}.png' );
 }
 
 .mw-body-content {
-  // 列表通用默认样式
-  ul {
-    list-style-image: url("@{list-url}/bullet-b.png");
-  }
+	// 列表通用默认样式
+	ul {
+		list-style-image: url( '@{list-url}/bullet-b.png' );
+	}
 
-  // ul 和 li 拥有完全相同的按类名修改样式的逻辑，可以合并处理
-  ul,
-  li {
-    &.b,
-    &.blue {
-      .list-style(disc, bullet-b);
-    }
+	// ul 和 li 拥有完全相同的按类名修改样式的逻辑，可以合并处理
+	ul,
+	li {
+		&.b,
+		&.blue {
+			.list-style(disc, bullet-b);
+		}
 
-    &.d,
-    &.disc {
-      .list-style(disc, bullet-d);
-    }
+		&.d,
+		&.disc {
+			.list-style(disc, bullet-d);
+		}
 
-    &.c,
-    &.circle {
-      .list-style(circle, bullet-c);
-    }
+		&.c,
+		&.circle {
+			.list-style(circle, bullet-c);
+		}
 
-    &.s,
-    &.square {
-      .list-style(square, bullet-s);
-    }
+		&.s,
+		&.square {
+			.list-style(square, bullet-s);
+		}
 
-    &.x,
-    &.cross {
-      .list-style(square, bullet-x);
-    }
-  }
+		&.x,
+		&.cross {
+			.list-style(square, bullet-x);
+		}
+	}
 }
 
 .search-types ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+	padding: 0;
+	margin: 0;
+	list-style: none;
 }
 
 /* 站点 Common.css 里声明 width:100% 的表格（作品信息、曲目列表、Staff、翻译表、
  * 导航盒等），在 Citizen 的 overflow 包装里会因 wrapper 的 max-width:max-content
  * 被收窄成「内容宽度」，右侧留白。这里对这些表格取消收缩，100% 会按内容列解析。
  * 只用 skin 层覆盖，不改站点 CSS / 模板；普通 wikitable 仍保持 Citizen 的收缩行为。 */
-.citizen-overflow-wrapper:has(
-  > .citizen-overflow-content
-    > :is(
-      table.doujininfo,
-      table.doujinworklist,
-      table.musicTable,
-      table.stafflist,
-      table.tt-table,
-      table.navbox
-    )
-) {
-  max-width: none;
+.citizen-overflow-wrapper:has( > .citizen-overflow-content
+> :is( table.doujininfo,
+table.doujinworklist,
+table.musicTable,
+table.stafflist,
+table.tt-table,
+table.navbox ) ) {
+	max-width: none;
 }
 
 /* [THBWiki] Citizen 用户卡片：左侧头像跨两行，右侧「用户名 + 成就头衔」。
 - 组件样式（UserInfo.less）在本文件之后加载，这里用更高特异性覆盖标题块的字号/内边距。 */
 .citizen-userMenu {
-  .citizen-userInfo-title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    position: relative;
+	.citizen-userInfo-title {
+		position: relative;
+		display: flex;
+		gap: var( --space-sm );
+		align-items: center;
 
-    > .thb-userInfo__avatar {
-      flex: none;
-      line-height: 0;
+		> .thb-userInfo__avatar {
+			flex: none;
+			line-height: 0;
 
-      img {
-        display: block;
-        inline-size: 48px;
-        block-size: 48px;
-        border-radius: var(--border-radius-circle, 50%);
-        object-fit: cover;
-      }
-    }
+			img {
+				display: block;
+				inline-size: 48px;
+				block-size: 48px;
+				object-fit: cover;
+				border-radius: var( --border-radius-circle, 50% );
+			}
+		}
 
-    > .thb-userInfo__meta {
-      display: flex;
-      flex-direction: column;
-      min-inline-size: 0;
-      padding-block: 0;
-      font: inherit;
-      color: inherit;
+		> .thb-userInfo__meta {
+			display: flex;
+			flex-direction: column;
+			min-inline-size: 0;
+			padding-block: 0;
+			font: inherit;
+			color: inherit;
 
-      .thb-userInfo__achiev {
-        margin-block-start: 2px;
-        color: var(--color-subtle);
-        font-size: var(--font-size-small, 0.875rem);
-        font-weight: var(--font-weight-normal, 400);
-        line-height: 1.3;
-      }
-    }
+			.thb-userInfo__achiev {
+				margin-block-start: 2px;
+				font-size: var( --font-size-small, 0.875rem );
+				font-weight: var( --font-weight-normal, 400 );
+				line-height: 1.3;
+				color: var( --color-subtle );
+			}
+		}
 
-    nav.citizen-menu a[href]::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: var(--border-radius-base);
-    }
-  }
+		nav.citizen-menu a[ href ]::after {
+			position: absolute;
+			inset: 0;
+			content: '';
+			border-radius: var( --border-radius-base );
+		}
+	}
 }
 
 /* [THBWiki] 深色模式下把“黑色”文字提亮。
@@ -851,60 +912,58 @@
  * 深色正文底是 hsl(210,5%,25%)（#3d4043）：取 #4a4848，尽量保留“黑色”的观感，
  * 与底色的对比度约 1.15:1（刻意压暗，只作隐约可见的黑色）。 */
 :root.skin-theme-clientpref-night {
-  .color-black,
-  .color-h000,
-  .color-h000000 {
-    color: #4a4848 !important;
-  }
+	.color-black,
+	.color-h000,
+	.color-h000000 {
+		color: #4a4848 !important;
+	}
 }
 
 /* 跟随系统：只有系统深色且用户选了 os 时生效 */
-@media (prefers-color-scheme: dark) {
-  :root.skin-theme-clientpref-os {
-    .color-black,
-    .color-h000,
-    .color-h000000 {
-      color: #4a4848 !important;
-    }
-  }
+@media ( prefers-color-scheme: dark ) {
+	:root.skin-theme-clientpref-os {
+		.color-black,
+		.color-h000,
+		.color-h000000 {
+			color: #4a4848 !important;
+		}
+	}
 }
 
 /* [THBWiki] 链接下划线：默认（“皮肤或浏览器默认”）不显示下划线，悬停也不加。
  * 用户在外观设置里选“始终”时，核心给 <body> 加 mw-underline-always，仍然显示下划线；
  * 选“从不”时核心加 mw-underline-never，原本就是无下划线。 */
 .mw-body a:hover {
-  text-decoration: none;
+	text-decoration: none;
 }
 
 .mw-underline-always a,
 .mw-underline-always a:hover {
-  text-decoration: underline;
+	text-decoration: underline;
 }
 
 .mw-body-content .inside,
 .mw-body-content .inside * {
-  cursor: default !important;
-  transition:
-    background-color var(--mw-transition-slow),
-    color var(--mw-transition-slow);
+	cursor: default !important;
+	transition: background-color var( --mw-transition-slow ), color var( --mw-transition-slow );
 }
 
-.mw-body-content .inside:not(:hover):not(:active),
-.mw-body-content .inside:not(:hover):not(:active) * {
-  color: transparent !important;
-  background-color: var(--mw-color-neutral-100) !important;
+.mw-body-content .inside:not( :hover ):not( :active ),
+.mw-body-content .inside:not( :hover ):not( :active ) * {
+	color: transparent !important;
+	background-color: var( --mw-color-neutral-100 ) !important;
 }
 
-a:not([href]) {
-  cursor: pointer;
+a:not( [ href ] ) {
+	cursor: pointer;
 }
 
 .mw-normal-catlinks {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
 }
 
 .catlinks ul {
-  align-items: baseline;
+	align-items: baseline;
 }

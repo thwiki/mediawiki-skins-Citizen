@@ -149,6 +149,18 @@ describe( 'createSectionObserver', () => {
 		expect( onIntersection ).toHaveBeenNthCalledWith( 2, [ elB, elC ] );
 	} );
 
+	it( 'should tell sections apart when their elements have no id, as heading wrappers do', () => {
+		const first = makeElement( '' );
+		const second = makeElement( '' );
+		createObserver( { elements: [ first, second ] } );
+		observerCallback( [ makeEntry( first, -10 ), makeEntry( second, 900 ) ] );
+
+		observerCallback( [ makeEntry( first, -910 ), makeEntry( second, -10 ) ] );
+
+		expect( onIntersection ).toHaveBeenCalledTimes( 2 );
+		expect( onIntersection ).toHaveBeenLastCalledWith( [ second ] );
+	} );
+
 	it( 'should report only the closest-above section when all entries are above the viewport', () => {
 		const elA = makeElement( 'a' );
 		const elB = makeElement( 'b' );
@@ -225,16 +237,6 @@ describe( 'createSectionObserver', () => {
 		expect( win.addEventListener ).toHaveBeenCalledTimes( initialAddCount + 1 );
 		const lastCall = win.addEventListener.mock.calls[ win.addEventListener.mock.calls.length - 1 ];
 		expect( lastCall[ 0 ] ).toBe( 'scroll' );
-	} );
-
-	it( 'should remove scroll listener and disconnect observer on unmount', () => {
-		const obs = createObserver( { elements: [] } );
-		const scrollHandler = win.addEventListener.mock.calls[ 0 ][ 1 ];
-
-		obs.unmount();
-
-		expect( win.removeEventListener ).toHaveBeenCalledWith( 'scroll', scrollHandler );
-		expect( mockObserverInstance.disconnect ).toHaveBeenCalled();
 	} );
 
 	it( 'should not throw when IntersectionObserver delivers an empty entries array', () => {

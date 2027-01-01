@@ -56,12 +56,10 @@ class MenuItemDecoratorTest extends MediaWikiUnitTestCase {
 	}
 
 	public function testMapIconsToMenuItemsByHrefMatchesOnTheLinkTarget(): void {
-		// The shape core gives tabs from getAssociatedNavigationLinks(): an
-		// ordinal key, and no id to match on.
 		$links = [
 			'associated-pages' => [
-				'special-specialAssociatedNavigationLinks-link-0' => [ 'href' => '/wiki/Special:Foo/core' ],
-				'special-specialAssociatedNavigationLinks-link-1' => [ 'href' => '/wiki/Special:Foo/other' ],
+				'special-specialAssociatedNavigationLinks-link-Foo-core' => [ 'href' => '/wiki/Special:Foo/core' ],
+				'special-specialAssociatedNavigationLinks-link-Foo-other' => [ 'href' => '/wiki/Special:Foo/other' ],
 			],
 		];
 
@@ -71,11 +69,11 @@ class MenuItemDecoratorTest extends MediaWikiUnitTestCase {
 
 		$this->assertSame(
 			'configure',
-			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-0']['icon']
+			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-Foo-core']['icon']
 		);
 		$this->assertArrayNotHasKey(
 			'icon',
-			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-1']
+			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-Foo-other']
 		);
 	}
 
@@ -165,88 +163,5 @@ class MenuItemDecoratorTest extends MediaWikiUnitTestCase {
 		MenuItemDecorator::appendClassToItem( $item, '  cdx-button  ' );
 
 		$this->assertSame( 'cdx-button', $item );
-	}
-
-	public function testSetProgressiveActionSwapsQuietForProgressiveInAnArray(): void {
-		// The shape addButtonClassesToMenuItems leaves behind, which is what the
-		// edit buttons are promoted from.
-		$linkClass = [
-			'citizen-cdx-button--size-large',
-			'cdx-button',
-			'cdx-button--fake-button',
-			'cdx-button--fake-button--enabled',
-			'cdx-button--weight-quiet',
-		];
-
-		MenuItemDecorator::setProgressiveAction( $linkClass );
-
-		$this->assertSame(
-			[
-				'citizen-cdx-button--size-large',
-				'cdx-button',
-				'cdx-button--fake-button',
-				'cdx-button--fake-button--enabled',
-				'cdx-button--weight-primary',
-				'cdx-button--action-progressive',
-			],
-			$linkClass
-		);
-	}
-
-	public function testSetProgressiveActionRemovesQuietFromTheMiddleOfAnArray(): void {
-		// Removal is by value, so the array branch leaves a gap mid-list.
-		// appendClassToItem's array_merge closes it; the array_values() call
-		// ahead of that is belt-and-braces.
-		$linkClass = [ 'cdx-button', 'cdx-button--weight-quiet', 'cdx-button--fake-button' ];
-
-		MenuItemDecorator::setProgressiveAction( $linkClass );
-
-		$this->assertSame(
-			[
-				'cdx-button',
-				'cdx-button--fake-button',
-				'cdx-button--weight-primary',
-				'cdx-button--action-progressive',
-			],
-			$linkClass
-		);
-	}
-
-	public function testSetProgressiveActionSwapsQuietForProgressiveInAString(): void {
-		// Extensions may hand back 'link-class' as a string, which never reaches
-		// the array branch above.
-		$linkClass = 'cdx-button cdx-button--weight-quiet';
-
-		MenuItemDecorator::setProgressiveAction( $linkClass );
-
-		$this->assertSame(
-			'cdx-button cdx-button--weight-primary cdx-button--action-progressive',
-			$linkClass
-		);
-	}
-
-	public function testSetProgressiveActionRemovesQuietFromTheMiddleOfAString(): void {
-		$linkClass = 'cdx-button cdx-button--weight-quiet cdx-button--fake-button';
-
-		MenuItemDecorator::setProgressiveAction( $linkClass );
-
-		// The string branch removes the substring, so the separators that sat
-		// either side of it both survive as the doubled space below. Harmless in
-		// a class attribute, which is a whitespace-separated token list.
-		$this->assertSame(
-			'cdx-button  cdx-button--fake-button cdx-button--weight-primary cdx-button--action-progressive',
-			$linkClass
-		);
-	}
-
-	public function testSetProgressiveActionStillPromotesAnItemWithNoExistingClasses(): void {
-		$linkClass = null;
-
-		MenuItemDecorator::setProgressiveAction( $linkClass );
-
-		$this->assertSame(
-			[ 'cdx-button--weight-primary', 'cdx-button--action-progressive' ],
-			$linkClass
-		);
 	}
 }

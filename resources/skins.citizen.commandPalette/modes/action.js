@@ -12,7 +12,9 @@ const { defineMode } = require( '../services/defineMode.js' );
  * @return {Object} The command handler.
  */
 function createActionCommand( documentRef, specialPages ) {
+	/** @type {Object[]|null} */
 	let specialPageCache = null;
+	/** @type {Object[]|null} */
 	let menuItemCache = null;
 
 	function getSpecialPages() {
@@ -25,6 +27,7 @@ function createActionCommand( documentRef, specialPages ) {
 			return {
 				id: 'special-' + realName.toLowerCase(),
 				type: 'special-page',
+				searchName: realName,
 				label: localName.replace( /_/g, ' ' ),
 				// The wiki redirects every other name of the page to this one.
 				url: mw.util.getUrl( 'Special:' + localName ),
@@ -43,14 +46,17 @@ function createActionCommand( documentRef, specialPages ) {
 			return menuItemCache;
 		}
 
-		const TARGET_PORTLET_IDS = [
-			'p-views', 'p-associated-pages', 'p-cactions', 'p-tb', 'p-personal'
+		// The page's menus, and the user info's links to log in and to create
+		// an account, which sit apart from the personal tools
+		const TARGET_IDS = [
+			'p-views', 'p-associated-pages', 'p-cactions', 'p-tb', 'p-personal',
+			'citizen-user-account'
 		];
 
 		const allItems = [];
 		const seenUrls = new Set();
 
-		TARGET_PORTLET_IDS.forEach( ( portletId ) => {
+		TARGET_IDS.forEach( ( portletId ) => {
 			const portletElement = documentRef.getElementById( portletId );
 			if ( !portletElement ) {
 				return;
@@ -59,14 +65,15 @@ function createActionCommand( documentRef, specialPages ) {
 			const menuLabel = portletElement
 				.querySelector( '.citizen-menu__heading' )?.textContent?.trim();
 			const links = portletElement
-				.querySelectorAll( '.citizen-menu__content-list li a' );
+				.querySelectorAll( '.citizen-menu__content-list li a, .citizen-userInfo-account li a' );
 
 			links.forEach( ( link ) => {
 				const listItem = link.closest( 'li' );
 				const id = listItem ?
 					listItem.id + '-command-palette-item' : '';
 				const url = link.getAttribute( 'href' ) || '#';
-				const labelElement = link.querySelector( 'span:not([class*="icon"])' );
+				// Last, as keyhints.js puts the link's access key before its label
+				const labelElement = link.querySelector( 'span:last-of-type:not([class*="icon"])' );
 
 				if ( !labelElement || seenUrls.has( url ) ) {
 					return;
@@ -79,6 +86,8 @@ function createActionCommand( documentRef, specialPages ) {
 				allItems.push( {
 					id: id || 'menuitem-' + label.toLowerCase().replace( /\s+/g, '-' ),
 					type: 'menu-item',
+					// The portlet prefix is shared by many rows, so it is not searchable.
+					searchName: ( listItem?.id || '' ).replace( /^(ca|pt|t)-/, '' ),
 					label: label,
 					description: description,
 					url: url,
@@ -98,7 +107,7 @@ function createActionCommand( documentRef, specialPages ) {
 
 	function itemMatchesQuery( item, lowerCaseQuery ) {
 		return item.label.toLowerCase().includes( lowerCaseQuery ) ||
-			item.id.toLowerCase().includes( lowerCaseQuery );
+			item.searchName.toLowerCase().includes( lowerCaseQuery );
 	}
 
 	async function getActionResults( subQuery ) {

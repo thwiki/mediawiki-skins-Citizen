@@ -1,29 +1,21 @@
 /*
- * Citizen - SRF Pagewidget Carousel
- * https://starcitizen.tools
+ * Citizen
+ *
+ * SkinStyles for Extension:SemanticResultFormats
+ * Module: ext.srf.pagewidget.carousel
+ * Version: master (eb9e0d7)
+ *
+ * Date: 2026-12-30
 */
 
-@import '../../../../resources/variables.less';
+.srf-pagewidget-carousel-source,
+.srf-pagewidget-carousel-prev,
+.srf-pagewidget-carousel-next {
+	border-color: var( --border-color-base );
+}
 
-.skin-theme-clientpref-night {
-	.srf-pagewidget-carousel-source {
-		border: var( --border-width-base ) solid @dark-bg-20;
-	}
-
-	.srf-pagewidget-carousel-prev {
-		border: var( --border-width-base ) solid @dark-bg-20;
-	}
-
-	.srf-pagewidget-carousel-next {
-		border: var( --border-width-base ) solid @dark-bg-20;
-	}
-
-	.srf-pagewidget-carousel-next:hover,
-	.srf-pagewidget-carousel-prev:hover {
-		background-color: @dark-bg-10;
-	}
-
-	.srf-pagewidget-carousel-disabled {
-		background-color: @dark-bg-10;
-	}
+.srf-pagewidget-carousel-next:hover,
+.srf-pagewidget-carousel-prev:hover,
+.srf-pagewidget-carousel-disabled {
+	background-color: var( --color-surface-1 );
 }

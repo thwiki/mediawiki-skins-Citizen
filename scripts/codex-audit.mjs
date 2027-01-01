@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Audits Citizen's new-pipeline color tokens against Codex sources
+ * Audits Citizen's color tokens against Codex sources
  * across every MW version Citizen supports. Outputs a markdown report:
  * primitives table, semantics tables (light + dark), Codex primitive
  * history, documented deviations, and a drift summary.
@@ -23,12 +23,12 @@ const CACHE = join( __dirname, '.cache' );
 
 const NO_CACHE = process.argv.includes( '--no-cache' );
 
-const MW_BRANCHES = [ 'REL1_43', 'REL1_44', 'REL1_45', 'master' ];
+const MW_BRANCHES = [ 'REL1_47', 'master' ];
 const MW_REPO = 'wikimedia/mediawiki';
 const CODEX_REPO = 'wikimedia/design-codex';
 
-const CITIZEN_PRIMITIVES = join( ROOT, 'resources/skins.citizen.tokens.new/primitives-codex.less' );
-const CITIZEN_TOKENS_DIR = join( ROOT, 'resources/skins.citizen.tokens.new' );
+const CITIZEN_PRIMITIVES = join( ROOT, 'resources/skins.citizen.tokens/primitives-codex.less' );
+const CITIZEN_TOKENS_DIR = join( ROOT, 'resources/skins.citizen.tokens' );
 const DEVIATIONS_FILE = join( __dirname, 'codex-deviations.json' );
 
 // Names that count as a "primitive" — chain resolution stops here.
@@ -132,11 +132,8 @@ function parseCitizenPrimitives() {
 }
 
 function parseCitizenSemantics() {
-	// Parse every .less file in the new-token module directory except
-	// the entry (tokens.less) and the primitive files (already handled
-	// by parseCitizenPrimitives). Each category file emits at
-	// :root.citizen-v4 and is parsed for token declarations.
-	const SKIP = new Set( [ 'tokens.less', 'primitives-codex.less', 'primitives-citizen.less' ] );
+	// parseCitizenPrimitives handles the primitives
+	const SKIP = new Set( [ 'primitives-codex.less', 'primitives-citizen.less' ] );
 	const files = readdirSync( CITIZEN_TOKENS_DIR )
 		.filter( name => name.endsWith( '.less' ) && !SKIP.has( name ) )
 		.map( name => join( CITIZEN_TOKENS_DIR, name ) );
@@ -220,6 +217,15 @@ function camelToKebab( name ) {
 }
 function kebabToCamel( name ) {
 	return name.replace( /-(\d)/, '$1' );
+}
+
+// The Citizen primitive that stands in for a Codex one: tinted neutrals for
+// gray, the light page for white, the progressive accent for blue.
+function expectedCitizenPrimitive( codexName ) {
+	return codexName
+		.replace( /^gray-/, 'neutral-' )
+		.replace( /^white$/, 'neutral-0' )
+		.replace( /^blue-/, 'primary-' );
 }
 
 function resolveCodexRef( valueStr ) {
@@ -374,12 +380,11 @@ function buildSemanticsTable( mode, versions, codexData, citizenSems, category )
 			return v !== codexVals[ i - 1 ] ? `**${ v }**` : v;
 		} );
 
-		// Compare Citizen primitive choice against the latest Codex semantic
-		// (with gray-N → neutral-N substitution for the comparison).
+		// Compare Citizen primitive choice against the latest Codex semantic.
 		const latestCodex = codexVals[ codexVals.length - 1 ];
 		let citizenCell = citizenPrim;
 		if ( citizenPrim !== '—' && latestCodex !== '—' ) {
-			const expected = latestCodex.replace( /^gray-/, 'neutral-' );
+			const expected = expectedCitizenPrimitive( latestCodex );
 			if ( citizenPrim !== expected && citizenPrim !== latestCodex ) {
 				citizenCell = `**${ citizenPrim }** (Codex: ${ latestCodex })`;
 			}
@@ -515,11 +520,7 @@ function buildDriftSection( versions, codexData, citizenPrims, citizenSems, devi
 					continue;
 				}
 				const citizenPrim = resolveCitizenChain( immediate, mode, citizenSems );
-				// Codex gray-N → Citizen neutral-N (tinted neutrals);
-				// Codex blue-N → Citizen primary-N (progressive accent).
-				const expected = ref.name
-					.replace( /^gray-/, 'neutral-' )
-					.replace( /^blue-/, 'primary-' );
+				const expected = expectedCitizenPrimitive( ref.name );
 				if ( citizenPrim !== expected && citizenPrim !== ref.name ) {
 					record( fullKey, mode, `- Semantic **${ fullKey }** (${ mode }): Codex maps to \`${ ref.name }\`, Citizen maps to \`${ citizenPrim }\`` );
 				}
@@ -545,7 +546,7 @@ function buildDriftSection( versions, codexData, citizenPrims, citizenSems, devi
 
 	lines.push( '\n## Drift summary\n' );
 	if ( issues.length === 0 ) {
-		lines.push( '_No drift detected. Citizen new pipeline mappings are aligned with the latest Codex._' );
+		lines.push( '_No drift detected. The Citizen token mappings are aligned with the latest Codex._' );
 	} else {
 		lines.push( ...issues );
 	}

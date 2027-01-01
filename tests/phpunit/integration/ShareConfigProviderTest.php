@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Skins\Citizen\Tests\Integration;
 
+use MediaWiki\Skins\Citizen\OnWikiIconResolver;
 use MediaWiki\Skins\Citizen\OnWikiJsonReader;
 use MediaWiki\Skins\Citizen\ShareConfigProvider;
 use MediaWikiIntegrationTestCase;
@@ -22,7 +23,8 @@ class ShareConfigProviderTest extends MediaWikiIntegrationTestCase {
 				$services->getRevisionLookup(),
 				$services->getTitleFactory()
 			),
-			$services->getUrlUtils()
+			$services->getUrlUtils(),
+			new OnWikiIconResolver( $services->getTitleFactory(), $services->getMainConfig(), 'en', 'ltr' )
 		);
 	}
 
@@ -118,5 +120,40 @@ class ShareConfigProviderTest extends MediaWikiIntegrationTestCase {
 		$this->assertContains( 'Mailto', $labels );
 		$this->assertNotContains( 'Js', $labels );
 		$this->assertNotContains( 'Data', $labels );
+	}
+
+	public function testSanitizeServicesKeepsOnlyTheFieldsThePanelReads(): void {
+		$service = [
+			'name' => 'example',
+			'label' => 'Example',
+			'url' => 'https://example.com/',
+			'color' => '#000000',
+			'open_in_modal' => true,
+			'iconImage' => 'url(https://example.com/injected.svg)',
+			'unknown' => 'dropped',
+		];
+		$provider = $this->createProvider();
+
+		$result = $provider->sanitizeServices( [ $service ] );
+
+		$this->assertSame(
+			[ 'name', 'label', 'url', 'color', 'open_in_modal' ],
+			array_keys( $result[0] )
+		);
+	}
+
+	public function testSanitizeServicesResolvesIconsIntoIconImage(): void {
+		$dataUri = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=';
+		$provider = $this->createProvider();
+
+		$result = $provider->sanitizeServices( [
+			[ 'label' => 'Pasted', 'url' => 'https://example.com/', 'icon' => $dataUri ],
+			[ 'label' => 'Uploaded', 'url' => 'https://example.com/', 'file' => 'Example.svg' ],
+			[ 'label' => 'Unsupported', 'url' => 'https://example.com/', 'icon' => 'https://example.com/icon.svg' ],
+		] );
+
+		$this->assertSame( "url($dataUri)", $result[0]['iconImage'] );
+		$this->assertStringEndsWith( '/Special:Redirect/file/Example.svg)', $result[1]['iconImage'] );
+		$this->assertArrayNotHasKey( 'iconImage', $result[2] );
 	}
 }

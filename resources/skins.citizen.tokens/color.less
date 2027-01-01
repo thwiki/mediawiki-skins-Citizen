@@ -1,0 +1,76 @@
+.tokens-color() {
+	// Dimmer than Codex in dark themes, for a softer read
+	--color-base: light-dark( var( --color-neutral-900 ), var( --color-neutral-300 ) );
+	--color-base--hover: light-dark( var( --color-neutral-700 ), var( --color-neutral-200 ) );
+	// Deprecated by Codex, but some extensions still read it
+	--color-base--subtle: light-dark( var( --color-neutral-600 ), var( --color-neutral-400 ) );
+	--color-base-fixed: var( --color-gray-900 );
+	--color-emphasized: light-dark( var( --color-neutral-1000 ), var( --color-neutral-50 ) );
+	--color-subtle: light-dark( var( --color-neutral-600 ), var( --color-neutral-400 ) );
+	--color-placeholder: var( --color-neutral-500 );
+	--color-disabled: light-dark( var( --color-neutral-400 ), var( --color-neutral-600 ) );
+	--color-disabled-emphasized: light-dark( var( --color-neutral-400 ), var( --color-neutral-500 ) );
+	--color-neutral: light-dark( var( --color-neutral-700 ), var( --color-neutral-300 ) );
+	--color-notice: light-dark( var( --color-neutral-700 ), var( --color-neutral-400 ) );
+	--color-inverted: light-dark( var( --color-neutral-0 ), var( --color-neutral-1000 ) );
+	--color-inverted-fixed: var( --color-white );
+	// Citizen's own, for text on a filled progressive background
+	--color-inverted-primary: var( --color-white );
+
+	--color-progressive: light-dark( var( --color-primary-700 ), var( --color-primary-400 ) );
+	--color-progressive--hover: light-dark( var( --color-primary-800 ), var( --color-primary-300 ) );
+	--color-progressive--active: light-dark( var( --color-primary-900 ), var( --color-primary-200 ) );
+	// Unlike the focus background and border, the same in every theme
+	--color-progressive--focus: var( --color-primary-700 );
+
+	--color-destructive: light-dark( var( --color-red-700 ), var( --color-red-400 ) );
+	--color-destructive--hover: light-dark( var( --color-red-800 ), var( --color-red-300 ) );
+	--color-destructive--active: light-dark( var( --color-red-900 ), var( --color-red-200 ) );
+	--color-destructive--focus: var( --color-progressive--focus );
+	--color-error: var( --color-destructive );
+	--color-error--hover: var( --color-destructive--hover );
+	--color-error--active: var( --color-destructive--active );
+	--color-warning: light-dark( var( --color-yellow-700 ), var( --color-yellow-400 ) );
+	--color-success: light-dark( var( --color-green-700 ), var( --color-green-400 ) );
+
+	// Visited links look like other links, where Codex has purple and maroon
+	--color-visited: var( --color-progressive );
+	--color-visited--hover: var( --color-progressive--hover );
+	--color-visited--active: var( --color-progressive--active );
+	--color-destructive--visited: var( --color-destructive );
+	--color-destructive--visited--hover: var( --color-destructive--hover );
+	--color-destructive--visited--active: var( --color-destructive--active );
+	--color-content-added: var( --color-success );
+	--color-content-removed: var( --color-destructive );
+
+	--color-link: var( --color-progressive );
+	--color-link--hover: var( --color-progressive--hover );
+	--color-link--active: var( --color-progressive--active );
+	--color-link--focus: var( --color-progressive--focus );
+	--color-link--visited: var( --color-visited );
+	--color-link--visited--hover: var( --color-visited--hover );
+	--color-link--visited--active: var( --color-visited--active );
+	--color-link-red: var( --color-destructive );
+	--color-link-red--hover: var( --color-destructive--hover );
+	--color-link-red--active: var( --color-destructive--active );
+	--color-link-red--focus: var( --color-destructive--focus );
+	--color-link-red--visited: var( --color-destructive--visited );
+	--color-link-red--visited--hover: var( --color-destructive--visited--hover );
+	--color-link-red--visited--active: var( --color-destructive--visited--active );
+
+	--color-icon-progressive: light-dark( var( --color-primary-700 ), var( --color-primary-500 ) );
+	--color-icon-error: var( --color-red-500 );
+	--color-icon-warning: var( --color-yellow-500 );
+	--color-icon-success: var( --color-green-500 );
+	--color-icon-notice: var( --color-neutral-500 );
+
+	--color-option-red: light-dark( var( --color-red-700 ), var( --color-red-400 ) );
+	--color-option-orange: light-dark( var( --color-orange-700 ), var( --color-orange-400 ) );
+	--color-option-yellow: light-dark( var( --color-yellow-700 ), var( --color-yellow-400 ) );
+	--color-option-lime: light-dark( var( --color-lime-700 ), var( --color-lime-400 ) );
+	--color-option-green: light-dark( var( --color-green-700 ), var( --color-green-400 ) );
+	--color-option-blue: light-dark( var( --color-blue-700 ), var( --color-blue-400 ) );
+	--color-option-purple: light-dark( var( --color-purple-700 ), var( --color-purple-400 ) );
+	--color-option-pink: light-dark( var( --color-pink-700 ), var( --color-pink-400 ) );
+	--color-option-maroon: light-dark( var( --color-maroon-700 ), var( --color-maroon-400 ) );
+}

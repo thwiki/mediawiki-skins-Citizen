@@ -1,8 +1,10 @@
 import { defineConfig } from "vitepress";
 import { routex } from "@itznotabug/routex";
+import { Features } from "lightningcss";
 import { groupIconMdPlugin, groupIconVitePlugin } from "vitepress-plugin-group-icons";
 import llmstxt, { copyOrDownloadAsMarkdownButtons } from "vitepress-plugin-llms";
 import { tabsMarkdownPlugin } from "vitepress-plugin-tabs";
+import { changelogIndexPlugin } from "./changelogIndexPlugin.ts";
 import { preferencesReferencePlugin } from "../scripts/generate-preferences-reference.js";
 
 const BASE_URL = process.env.BASE_URL ?? "/",
@@ -21,6 +23,7 @@ const redirects = {
 	"/customization/performance-mode": withBase("/features/performance-mode"),
 	"/customization/preferences": withBase("/features/preferences"),
 	"/customization/share": withBase("/features/share"),
+	"/features/side-column": withBase("/features/page-column"),
 };
 
 export default defineConfig({
@@ -30,6 +33,8 @@ export default defineConfig({
 	srcDir: "src",
 	cleanUrls: true,
 	lastUpdated: true,
+	// Release notes come from GitHub, so a bad link in one must not block a docs deploy.
+	ignoreDeadLinks: [(_link, source) => /changelogs\/(index|v|\[tag\])/.test(source)],
 	sitemap: {
 		hostname: new URL(BASE_URL, SITE_ORIGIN).href,
 	},
@@ -112,6 +117,14 @@ export default defineConfig({
 						link: "/features/overflow",
 					},
 					{
+						text: "Page column",
+						link: "/features/page-column",
+					},
+					{
+						text: "Panels",
+						link: "/features/panels",
+					},
+					{
 						text: "Performance mode",
 						link: "/features/performance-mode",
 					},
@@ -128,8 +141,8 @@ export default defineConfig({
 						link: "/features/share",
 					},
 					{
-						text: "Side column",
-						link: "/features/side-column",
+						text: "Site column",
+						link: "/features/site-column",
 					},
 				],
 			},
@@ -154,6 +167,10 @@ export default defineConfig({
 					{
 						text: "Classes",
 						link: "/reference/classes",
+					},
+					{
+						text: "Colors",
+						link: "/reference/colors",
 					},
 					{
 						text: "Hooks",
@@ -243,10 +260,18 @@ export default defineConfig({
 		},
 	},
 	vite: {
+		css: {
+			/* The replacement for older browsers can't show light and dark swatches side by side. */
+			lightningcss: { exclude: Features.LightDark },
+		},
 		plugins: [
 			preferencesReferencePlugin(),
+			changelogIndexPlugin(),
 			groupIconVitePlugin(),
-			llmstxt(),
+			llmstxt({
+				// Every release would dwarf the documentation itself; llms.txt still links to them.
+				ignoreFilesPerOutput: { llmsFullTxt: ["changelogs/v*.md"] },
+			}),
 			routex({
 				rules: redirects,
 				options: { addCanonical: true, ignoreDeadLinks: true },

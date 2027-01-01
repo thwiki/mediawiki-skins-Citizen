@@ -1,17 +1,18 @@
 /*
- * Citizen - SRF Formats Tagcloud
- * https://starcitizen.tools
+ * Citizen
+ *
+ * SkinStyles for Extension:SemanticResultFormats
+ * Module: ext.srf.formats.tagcloud
+ * Version: master (eb9e0d7)
+ *
+ * Date: 2026-12-30
 */
 
-@import '../../../../resources/variables.less';
+.srf-tagcloud ul {
+	background-color: var( --color-surface-0 );
+	border: 4px solid var( --border-color-base );
+}
 
-.skin-theme-clientpref-night {
-	.srf-tagcloud ul {
-		background-color: var( --color-surface-0 );
-		border: 4px solid @dark-bg-50;
-	}
-
-	.srf-tagcloud-sphere canvas#gradient {
-		border: var( --border-width-base ) solid var( --color-surface-0 );
-	}
+.srf-tagcloud-sphere canvas#gradient {
+	border: var( --border-width-base ) solid var( --color-surface-0 );
 }

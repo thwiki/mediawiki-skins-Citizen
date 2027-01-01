@@ -73,16 +73,6 @@ function initApp( overlayEl, options ) {
 	};
 	mw.hook( 'citizen.commandPalette.register' ).fire( hookData );
 
-	mw.hook( 'skins.citizen.commandPalette.registerCommand' ).fire( {
-		registerCommand: function ( command ) {
-			mw.log.warn(
-				'[Citizen] The "skins.citizen.commandPalette.registerCommand" hook is deprecated. ' +
-				'Use "citizen.commandPalette.register" instead.'
-			);
-			paletteRegistry.register( command );
-		}
-	} );
-
 	if ( config.isBucketEnabled ) {
 		mw.loader.using( 'skins.citizen.commandPalette.bucket' ).then( ( req ) => {
 			const createBucketMode = req( 'skins.citizen.commandPalette.bucket' );
@@ -128,7 +118,7 @@ function initApp( overlayEl, options ) {
 	// code change in the dispatcher.
 	app.provide( 'previewService', previewService );
 	// Called from App.vue's close() so the orchestrator can hide its
-	// overlay wrapper and reset the trigger's `<details>` open state when
+	// overlay wrapper and reset the trigger's open state when
 	// the palette is dismissed from inside (Esc, backdrop click). Falls
 	// back to just hiding the wrapper if no callback was supplied.
 	const externalClose = ( typeof opts.onClose === 'function' ) ?

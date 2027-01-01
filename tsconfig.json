@@ -12,15 +12,26 @@
 		"noImplicitThis": true,
 		"alwaysStrict": true,
 		"useUnknownInCatchVariables": true,
-		"strictNullChecks": true
+		"strictNullChecks": true,
+		"noImplicitAny": false
 	},
 	"include": [
 		"resources/skins.citizen.commandPalette/**/*.js",
 		"resources/skins.citizen.commandPalette.bucket/**/*.js",
 		"resources/skins.citizen.scripts/keyboardLayout.js",
+		"resources/skins.citizen.scripts/keyhints.js",
+		"resources/skins.citizen.scripts/escapeLayers.js",
 		"resources/skins.citizen.scripts/goLanding.js",
+		"resources/skins.citizen.scripts/loadingIndicator.js",
+		"resources/skins.citizen.scripts/mainMenu.js",
+		"resources/skins.citizen.scripts/siteColumn.js",
 		"resources/skins.citizen.scripts/pageTools.js",
-		"resources/skins.citizen.scripts/pageAside.js",
+		"resources/skins.citizen.scripts/popoverCards.js",
+		"resources/skins.citizen.scripts/portlets.js",
+		"resources/skins.citizen.scripts/standIns.js",
+		"resources/skins.citizen.scripts/toggleState.js",
+		"resources/skins.citizen.scripts/tooltips.js",
+		"resources/skins.citizen.scripts/panels.js",
 		"resources/types/**/*.d.ts"
 	]
 }

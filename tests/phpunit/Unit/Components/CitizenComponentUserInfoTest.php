@@ -5,13 +5,14 @@ declare( strict_types=1 );
 namespace MediaWiki\Skins\Citizen\Tests\Unit\Components;
 
 use MediaWiki\Language\Language;
+use MediaWiki\Language\MessageLocalizer;
+use MediaWiki\Message\Message;
 use MediaWiki\Skins\Citizen\Components\CitizenComponentUserInfo;
+use MediaWiki\User\Registration\UserRegistrationLookup;
 use MediaWiki\User\TempUser\TempUserConfig;
 use MediaWiki\User\User;
 use MediaWiki\User\UserGroupManager;
 use MediaWikiUnitTestCase;
-use Message;
-use MessageLocalizer;
 
 /**
  * @group Citizen
@@ -37,9 +38,15 @@ class CitizenComponentUserInfoTest extends MediaWikiUnitTestCase {
 		$user->method( 'isRegistered' )->willReturn( true );
 		$user->method( 'isTemp' )->willReturn( false );
 		$user->method( 'getEditCount' )->willReturn( 42 );
-		$user->method( 'getRegistration' )->willReturn( null );
 
 		return $user;
+	}
+
+	private function createMockRegistrationLookup(): UserRegistrationLookup {
+		$lookup = $this->createMock( UserRegistrationLookup::class );
+		$lookup->method( 'getRegistration' )->willReturn( null );
+
+		return $lookup;
 	}
 
 	private function createMockTempUserConfig( bool $autoCreateOnEdit ): TempUserConfig {
@@ -97,6 +104,7 @@ class CitizenComponentUserInfoTest extends MediaWikiUnitTestCase {
 			$lang,
 			$localizer,
 			$user,
+			$this->createMockRegistrationLookup(),
 			$this->createMockTempUserConfig( false ),
 			$userPageData
 		);
@@ -133,6 +141,7 @@ class CitizenComponentUserInfoTest extends MediaWikiUnitTestCase {
 			$this->createMock( Language::class ),
 			$this->createMockLocalizer(),
 			$user,
+			$this->createMockRegistrationLookup(),
 			$this->createMockTempUserConfig( false ),
 			[ 'html-items' => $htmlItems ]
 		);
@@ -165,6 +174,7 @@ class CitizenComponentUserInfoTest extends MediaWikiUnitTestCase {
 			$this->createMock( Language::class ),
 			$this->createMockLocalizer(),
 			$user,
+			$this->createMockRegistrationLookup(),
 			$this->createMockTempUserConfig( false ),
 			[ 'html-items' => $htmlItems ]
 		);
@@ -201,6 +211,7 @@ class CitizenComponentUserInfoTest extends MediaWikiUnitTestCase {
 			$lang,
 			$localizer,
 			$user,
+			$this->createMockRegistrationLookup(),
 			$this->createMockTempUserConfig( false ),
 			$userPageData
 		);
@@ -227,6 +238,7 @@ class CitizenComponentUserInfoTest extends MediaWikiUnitTestCase {
 			$this->createMock( Language::class ),
 			$this->createKeyEchoLocalizer(),
 			$user,
+			$this->createMockRegistrationLookup(),
 			$this->createMockTempUserConfig( false ),
 			[]
 		);
@@ -248,6 +260,7 @@ class CitizenComponentUserInfoTest extends MediaWikiUnitTestCase {
 			$this->createMock( Language::class ),
 			$this->createKeyEchoLocalizer(),
 			$user,
+			$this->createMockRegistrationLookup(),
 			$this->createMockTempUserConfig( true ),
 			[]
 		);
@@ -255,5 +268,51 @@ class CitizenComponentUserInfoTest extends MediaWikiUnitTestCase {
 		$data = $component->getTemplateData();
 
 		$this->assertSame( 'citizen-user-info-text-anon-temp', $data['text']->text() );
+	}
+
+	/**
+	 * @covers ::getTemplateData
+	 */
+	public function testAccountLinksArePassedThrough(): void {
+		$user = $this->createMock( User::class );
+		$user->method( 'isRegistered' )->willReturn( false );
+		$htmlAccountItems = '<li id="pt-login" class="mw-list-item"><a href="/wiki/Special:UserLogin">Log in</a></li>';
+
+		$component = new CitizenComponentUserInfo(
+			$this->createMock( UserGroupManager::class ),
+			$this->createMock( Language::class ),
+			$this->createKeyEchoLocalizer(),
+			$user,
+			$this->createMockRegistrationLookup(),
+			$this->createMockTempUserConfig( false ),
+			[],
+			$htmlAccountItems
+		);
+
+		$data = $component->getTemplateData();
+
+		$this->assertSame( $htmlAccountItems, $data['html-account-items'] );
+	}
+
+	/**
+	 * @covers ::getTemplateData
+	 */
+	public function testNoAccountLinksLeavesTheListOut(): void {
+		$user = $this->createMock( User::class );
+		$user->method( 'isRegistered' )->willReturn( false );
+
+		$component = new CitizenComponentUserInfo(
+			$this->createMock( UserGroupManager::class ),
+			$this->createMock( Language::class ),
+			$this->createKeyEchoLocalizer(),
+			$user,
+			$this->createMockRegistrationLookup(),
+			$this->createMockTempUserConfig( false ),
+			[]
+		);
+
+		$data = $component->getTemplateData();
+
+		$this->assertArrayNotHasKey( 'html-account-items', $data );
 	}
 }

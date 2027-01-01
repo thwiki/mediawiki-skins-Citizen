@@ -1,22 +1,39 @@
-/*
- * Citizen - Mixins
- * https://starcitizen.tools
- */
-
 @import 'variables.less';
 
+// stylelint-disable-next-line selector-no-invalid -- Less mixin definition, not a CSS selector
 .mixin-citizen-opaque-background( @surface: 1 ) {
-	// Use color-mix on the public --color-surface-@{surface} token instead of
-	// reaching into legacy-only OKLCH derivation primitives. Works in both
-	// legacy and new color modes (both define --color-surface-N), and picks up
-	// the active surface value rather than legacy's idea of it.
+	// Mix the public --color-surface-@{surface} token, so the active theme's
+	// surface value is picked up.
 	background-color: ~'color-mix( in oklch, var( --color-surface-@{surface} ) calc( var( --opacity-glass ) * 100% ), transparent )';
 }
 
+// stylelint-disable-next-line selector-no-invalid -- Less mixin definition, not a CSS selector
 .mixin-citizen-frosted-glass( @surface: 1 ) {
 	.mixin-citizen-opaque-background( @surface );
 	-webkit-backdrop-filter: var( --backdrop-filter-frosted-glass );
 	backdrop-filter: var( --backdrop-filter-frosted-glass );
+}
+
+// From the docking breakpoint up, give @property the space a docked site column
+// takes on its side: whatever the header takes there, which is nothing beside
+// a top or bottom header, plus the column. Apply it to each element that
+// clears the header. Docking is not routed through the header tokens
+// themselves: changing an inherited custom property restyles every element
+// under it, which on a long article costs far more than the layout change.
+.mixin-citizen-site-column-docked-start( @property ) {
+	@media ( min-width: @min-width-breakpoint-site-column-dock ) {
+		.client-js.citizen-feature-site-column-open-clientpref-1:not( .citizen-header-position-right ) & {
+			@{property}: ~'calc( var( --header-size-inline-start ) + var( --header-border-inline-end-width ) + var( --width-site-column ) )';
+		}
+	}
+}
+
+.mixin-citizen-site-column-docked-end( @property ) {
+	@media ( min-width: @min-width-breakpoint-site-column-dock ) {
+		.client-js.citizen-feature-site-column-open-clientpref-1.citizen-header-position-right & {
+			@{property}: ~'calc( var( --header-size-inline-end ) + var( --header-border-inline-start-width ) + var( --width-site-column ) )';
+		}
+	}
 }
 
 // Pick the closed-state direction for a card.
@@ -26,56 +43,12 @@
 	--citizen-translate-closed: ~'var( --citizen-translate-expand-@{direction} )';
 }
 
-// Header card popups
-.mixin-citizen-header-card( @position ) {
-	right: 0;
-	bottom: 100%;
-	left: 0;
-	max-height: var( --header-card-maxheight );
-
-	// Cards flip below the header when it sits at the top edge on
-	// mobile/tablet. citizen-header-position-mobile-top stays in the
-	// markup at desktop widths too, but is inert there — desktop
-	// positioning is driven by the separate citizen-header-position-*
-	// class (Dropdown.less/Drawer.less), so scope this to mobile only.
-	@media ( max-width: @max-width-breakpoint-tablet ) {
-		.citizen-header-position-mobile-top & {
-			top: 100%;
-			bottom: unset;
-		}
-	}
-
-	@media ( min-width: @min-width-breakpoint-tablet ) {
-		& when (@position =start) {
-			right: unset;
-		}
-
-		& when (@position =end) {
-			left: unset;
-		}
-	}
-
-	@media ( min-width: @min-width-breakpoint-desktop ) {
-		right: unset;
-		left: 100%;
-
-		& when (@position =start) {
-			top: 0;
-			bottom: unset;
-		}
-
-		& when (@position =end) {
-			bottom: 0;
-		}
-	}
-}
-
 // Dynamic states of --header-offset-block-start, applied per consumer:
 // flipping an inherited custom property at the root or body recalcs the
 // whole document on every toggle. The default state inherits the root token.
 .mixin-citizen-header-offset-block-start() {
 	.citizen-sticky-header-visible & {
-		--header-offset-block-start: ~'calc( var( --header-size-block-start ) + var( --height-sticky-header ) )';
+		--header-offset-block-start: ~'calc( var( --header-size-block-start ) + var( --header-border-block-end-width ) + var( --height-sticky-header ) )';
 	}
 
 	@media ( max-width: @max-width-breakpoint-tablet ) {
@@ -126,6 +99,23 @@
 	}
 }
 
+// Placeholder block for skeleton and loading states. Callers own its size,
+// shape and layout.
+// The `citizen-shimmer` keyframes are defined once in Shimmer.less, not in
+// this file: mixins.less is imported by many modules, and each would emit its
+// own copy.
+.mixin-citizen-shimmer() {
+	background-color: var( --background-color-neutral );
+	background-image: linear-gradient( 90deg, transparent 0%, var( --background-color-interactive--hover ) 50%, transparent 100% );
+	background-repeat: no-repeat;
+	background-position: 200% 0;
+	background-size: 200% 100%;
+
+	@media ( prefers-reduced-motion: no-preference ) {
+		animation: citizen-shimmer @animation-duration-medium linear infinite;
+	}
+}
+
 // To hide objects, but keep them accessible for screen-readers
 .mixin-citizen-screen-reader-only() {
 	position: absolute;
@@ -136,7 +126,6 @@
 	clip-path: inset( 50% );
 }
 
-// Button Styles
 .mixin-citizen-button-progressive() {
 	color: var( --color-inverted-primary ) !important;
 	background-color: var( --background-color-progressive );
@@ -147,19 +136,6 @@
 
 	&:active {
 		background-color: var( --background-color-progressive--active );
-	}
-}
-
-.mixin-citizen-button-destructive() {
-	color: var( --color-inverted-fixed ) !important;
-	background-color: var( --background-color-destructive );
-
-	&:hover {
-		background-color: var( --background-color-destructive--hover );
-	}
-
-	&:active {
-		background-color: var( --background-color-destructive--active );
 	}
 }
 
@@ -184,39 +160,30 @@
 	}
 }
 
-// This is used to override MW dark mode styles
-// if they have hardcoded value instead of CSS variable
-.mixin-citizen-css-theme-clientpref-all( @prop, @value ) {
-	@{prop}: @value;
-
-	@media screen {
-		html.skin-theme-clientpref-night & {
-			@{prop}: @value;
-		}
-	}
-
-	@media screen and ( prefers-color-scheme: dark ) {
-		html.skin-theme-clientpref-os & {
-			@{prop}: @value;
-		}
-	}
+// What stands on the page rather than in it
+.mixin-citizen-floating-surface() {
+	height: var( --height-dock );
+	background-color: var( --color-surface-1 );
+	border: var( --border-base );
+	border-radius: var( --border-radius-medium );
+	box-shadow: var( --box-shadow-large );
 }
 
-// Transform black into given color
-// From https://stackoverflow.com/a/73390109/10624167
-.recolor(@color ) {
-	@r: red(@color ) / 255;
-	@g: green(@color ) / 255;
-	@b: blue(@color ) / 255;
-	@a: alpha(@color );
+// A single control that is its own floating surface
+.mixin-citizen-floating-control() {
+	.mixin-citizen-floating-surface();
+	display: flex;
+	align-items: center;
+	justify-content: center;
 
-	// grayscale fallback if SVG from data url is not supported
-	@lightness: lightness(@color );
-	filter: saturate( 0% ) brightness( 0% ) invert( @lightness ) opacity( @a );
+	// The hover state colors are not great but it will do for now
+	&:hover {
+		background: ~'linear-gradient( var( --background-color-button-quiet--hover ), var( --background-color-button-quiet--hover ) ) var( --color-surface-1 )';
+	}
 
-	// color filter
-	@svg-filter-id: 'recolor';
-	filter: url( ';data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"><filter id="@{svg-filter-id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 @{r} 0 0 0 0 @{g} 0 0 0 0 @{b} 0 0 0 @{a} 0"/></filter></svg> #@{svg-filter-id}' );
+	&:active {
+		background: ~'linear-gradient( var( --background-color-button-quiet--active ), var( --background-color-button-quiet--active ) ) var( --color-surface-1 )';
+	}
 }
 
 .citizen-cdx-mixin-link-base-overrides() {
@@ -229,15 +196,6 @@
 
 	&:active {
 		color: var( --color-link--active );
-	}
-
-	// FIX: Visited hover color is missing in MW 1.43
-	&:visited:hover {
-		color: var( --color-visited--hover );
-	}
-
-	&:visited:active {
-		color: var( --color-visited--active );
 	}
 }
 
@@ -270,13 +228,11 @@
 
 	& when ( @type = 'body' ) {
 		font-size: var( --font-size-medium );
-		// font-weight: var( --font-weight-normal ); - No need to specify
 		line-height: var( --line-height-medium );
 	}
 
 	& when ( @type = 'small' ) {
 		font-size: var( --font-size-small );
-		// font-weight: var( --font-weight-normal ); - No need to specify
 		line-height: var( --line-height-small );
 	}
 

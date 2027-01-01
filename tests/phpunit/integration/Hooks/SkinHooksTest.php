@@ -9,10 +9,10 @@ use MediaWiki\MainConfigNames;
 use MediaWiki\Output\OutputPage;
 use MediaWiki\Request\FauxRequest;
 use MediaWiki\ResourceLoader\Context;
+use MediaWiki\Skin\Skin;
 use MediaWiki\Skins\Citizen\Hooks\SkinHooks;
 use MediaWikiIntegrationTestCase;
 use PHPUnit\Framework\MockObject\MockObject;
-use Skin;
 
 /**
  * @group Citizen
@@ -45,18 +45,10 @@ class SkinHooksTest extends MediaWikiIntegrationTestCase {
 	}
 
 	public function testOnOutputPageAfterGetHeadLinksArrayReplacesViewport(): void {
-		$skinMock = $this->createMock( Skin::class );
-		$skinMock->method( 'getSkinName' )->willReturn( 'citizen' );
-
-		$out = $this->createMock( OutputPage::class );
-		$out->method( 'getSkin' )->willReturn( $skinMock );
-
-		$tags = [
+		$tags = $this->getHeadLinks( [
 			'meta-viewport' => '<meta name="viewport" content="width=device-width,' .
 				'initial-scale=1,user-scalable=yes,minimum-scale=0.25,maximum-scale=5.0">',
-		];
-
-		$this->newSkinHooks()->onOutputPageAfterGetHeadLinksArray( $tags, $out );
+		], [] );
 
 		$this->assertStringContainsString( 'viewport-fit=cover', $tags['meta-viewport'] );
 		$this->assertStringNotContainsString( 'user-scalable', $tags['meta-viewport'] );
@@ -80,17 +72,56 @@ class SkinHooksTest extends MediaWikiIntegrationTestCase {
 	}
 
 	public function testOnOutputPageAfterGetHeadLinksArraySkipsWhenNoViewportTag(): void {
-		$skinMock = $this->createMock( Skin::class );
-		$skinMock->method( 'getSkinName' )->willReturn( 'citizen' );
+		$tags = $this->getHeadLinks( [], [] );
 
+		$this->assertArrayNotHasKey( 'meta-viewport', $tags );
+	}
+
+	/**
+	 * @return array Head tags after the hook ran on a Citizen page
+	 */
+	private function getHeadLinks( array $tags, array $config ): array {
 		$out = $this->createMock( OutputPage::class );
-		$out->method( 'getSkin' )->willReturn( $skinMock );
-
-		$tags = [];
+		$out->method( 'getSkin' )->willReturn( $this->createCitizenSkinMock() );
+		$out->method( 'getConfig' )->willReturn( new HashConfig( $config + [
+			'CitizenEnableManifest' => true,
+			MainConfigNames::GroupPermissions => [ '*' => [ 'read' => true ] ],
+		] ) );
 
 		$this->newSkinHooks()->onOutputPageAfterGetHeadLinksArray( $tags, $out );
 
-		$this->assertArrayNotHasKey( 'meta-viewport', $tags );
+		return $tags;
+	}
+
+	public function testLinksManifest(): void {
+		$tags = $this->getHeadLinks( [], [] );
+
+		$this->assertSame(
+			'<link rel="manifest" href="' . wfScript( 'rest' ) . '/citizen/v0/manifest">',
+			$tags['manifest']
+		);
+	}
+
+	public function testDoesNotLinkManifestWhenDisabled(): void {
+		$tags = $this->getHeadLinks( [], [ 'CitizenEnableManifest' => false ] );
+
+		$this->assertArrayNotHasKey( 'manifest', $tags );
+	}
+
+	public function testDoesNotLinkManifestOnPrivateWiki(): void {
+		$tags = $this->getHeadLinks( [], [
+			MainConfigNames::GroupPermissions => [ '*' => [ 'read' => false ] ],
+		] );
+
+		$this->assertArrayNotHasKey( 'manifest', $tags );
+	}
+
+	public function testKeepsMediaWikiManifestLink(): void {
+		$coreLink = '<link rel="manifest" href="/w/rest.php/site/v1/manifest">';
+
+		$tags = $this->getHeadLinks( [ 'manifest' => $coreLink ], [] );
+
+		$this->assertSame( [ 'manifest' => $coreLink ], $tags );
 	}
 
 	public function testToolboxMenuRemovesSiteTools(): void {
@@ -99,7 +130,6 @@ class SkinHooksTest extends MediaWikiIntegrationTestCase {
 			'TOOLBOX' => [
 				'whatlinkshere' => [ 'id' => 't-whatlinkshere' ],
 				'upload' => [ 'id' => 't-upload' ],
-				'specialpages' => [ 'id' => 't-specialpages' ],
 				'print' => [ 'id' => 't-print' ],
 			],
 		];
@@ -107,7 +137,6 @@ class SkinHooksTest extends MediaWikiIntegrationTestCase {
 		$this->newSkinHooks()->onSidebarBeforeOutput( $this->createCitizenSkinMock(), $sidebar );
 
 		$this->assertArrayNotHasKey( 'upload', $sidebar['TOOLBOX'] );
-		$this->assertArrayNotHasKey( 'specialpages', $sidebar['TOOLBOX'] );
 		$this->assertArrayHasKey( 'whatlinkshere', $sidebar['TOOLBOX'] );
 		$this->assertArrayHasKey( 'print', $sidebar['TOOLBOX'] );
 	}
@@ -260,35 +289,69 @@ class SkinHooksTest extends MediaWikiIntegrationTestCase {
 		return $skin;
 	}
 
-	public function testOnBeforePageDisplayPreviewLoadsNewTokensAndStampsClasses(): void {
-		$request = new FauxRequest( [ 'citizenpreview' => '4' ] );
-		$out = $this->createPreviewOutputPage( $request );
+	/**
+	 * Run the hook and return every class it stamped on <html>.
+	 *
+	 * @param FauxRequest $request
+	 * @param array $config Preview-related config overrides
+	 * @return string[]
+	 */
+	private function stampedHtmlClasses( FauxRequest $request, array $config = [] ): array {
+		$out = $this->createPreviewOutputPage( $request, $config );
+		$classes = [];
+		$out->method( 'addHtmlClasses' )->willReturnCallback(
+			static function ( $added ) use ( &$classes ): void {
+				$classes = array_merge( $classes, (array)$added );
+			}
+		);
+
+		$this->newSkinHooks()->onBeforePageDisplay( $out, $this->createCitizenSkinMock() );
+
+		return $classes;
+	}
+
+	public function testOnBeforePageDisplayLoadsTheTokenModule(): void {
+		$out = $this->createPreviewOutputPage( new FauxRequest() );
 		$out->expects( $this->once() )->method( 'addModuleStyles' )
-			->with( [ 'skins.citizen.tokens.new' ] );
-		$out->expects( $this->once() )->method( 'addHtmlClasses' )
-			->with( [ 'citizen-v4' ] );
+			->with( [ 'skins.citizen.tokens' ] );
 
 		$this->newSkinHooks()->onBeforePageDisplay( $out, $this->createCitizenSkinMock() );
 	}
 
-	public function testOnBeforePageDisplayStableLoadsLegacyTokensAndNoClasses(): void {
-		$request = new FauxRequest();
-		$out = $this->createPreviewOutputPage( $request );
-		$out->expects( $this->once() )->method( 'addModuleStyles' )
-			->with( [ 'skins.citizen.tokens' ] );
-		$out->expects( $this->never() )->method( 'addHtmlClasses' );
+	public function testOnBeforePageDisplayStampsOnlyTheCurrentGenerationByDefault(): void {
+		$classes = $this->stampedHtmlClasses( new FauxRequest() );
 
-		$this->newSkinHooks()->onBeforePageDisplay( $out, $this->createCitizenSkinMock() );
+		$this->assertSame( [ 'citizen-v4' ], $classes );
+	}
+
+	public function testOnBeforePageDisplayPreviewAddsTheNextGeneration(): void {
+		$classes = $this->stampedHtmlClasses( new FauxRequest( [ 'citizenpreview' => '5' ] ) );
+
+		$this->assertSame( [ 'citizen-v4', 'citizen-v5' ], $classes );
 	}
 
 	public function testOnBeforePageDisplayCookieActivatesPreview(): void {
 		$request = new FauxRequest();
-		$request->setCookie( 'citizenpreview', '4' );
-		$out = $this->createPreviewOutputPage( $request );
-		$out->expects( $this->once() )->method( 'addModuleStyles' )
-			->with( [ 'skins.citizen.tokens.new' ] );
+		$request->setCookie( 'citizenpreview', '5' );
 
-		$this->newSkinHooks()->onBeforePageDisplay( $out, $this->createCitizenSkinMock() );
+		$classes = $this->stampedHtmlClasses( $request );
+
+		$this->assertSame( [ 'citizen-v4', 'citizen-v5' ], $classes );
+	}
+
+	public function testOnBeforePageDisplayConfigActivatesPreview(): void {
+		$classes = $this->stampedHtmlClasses( new FauxRequest(), [ 'CitizenPreview' => 5 ] );
+
+		$this->assertSame( [ 'citizen-v4', 'citizen-v5' ], $classes );
+	}
+
+	public function testOnBeforePageDisplayShippedMajorNoLongerPreviews(): void {
+		$classes = $this->stampedHtmlClasses(
+			new FauxRequest( [ 'citizenpreview' => '4' ] ),
+			[ 'CitizenPreview' => 4 ]
+		);
+
+		$this->assertSame( [ 'citizen-v4' ], $classes );
 	}
 
 	public function testOnBeforePageDisplayExplicitUrlValueWritesCookie(): void {
@@ -311,6 +374,42 @@ class SkinHooksTest extends MediaWikiIntegrationTestCase {
 		$this->newSkinHooks()->onBeforePageDisplay( $out, $this->createCitizenSkinMock() );
 
 		$this->assertSame( [], $request->response()->getCookies() );
+	}
+
+	/**
+	 * Run the hook and return the inline script it put in the page head.
+	 *
+	 * @param bool $preferences Whether the preferences panel is enabled
+	 * @return string
+	 */
+	private function inlineScript( bool $preferences ): string {
+		$out = $this->createPreviewOutputPage( new FauxRequest(), [
+			'CitizenEnablePreferences' => $preferences,
+		] );
+		$script = '';
+		$out->method( 'addHeadItem' )->willReturnCallback(
+			static function ( string $name, string $value ) use ( &$script ): void {
+				if ( $name === 'skin.citizen.inline' ) {
+					$script = $value;
+				}
+			}
+		);
+
+		$this->newSkinHooks()->onBeforePageDisplay( $out, $this->createCitizenSkinMock() );
+
+		return $script;
+	}
+
+	public function testOnBeforePageDisplayRestoresEverySavedPreferenceWithThePanel(): void {
+		$script = $this->inlineScript( true );
+
+		$this->assertStringContainsString( ';clientPrefs();', $script );
+	}
+
+	public function testOnBeforePageDisplayRestoresOnlyTheSiteColumnWithoutThePanel(): void {
+		$script = $this->inlineScript( false );
+
+		$this->assertStringContainsString( ';clientPrefs(["citizen-feature-site-column-open"]);', $script );
 	}
 
 	public function testOnBeforePageDisplaySkipsNonCitizen(): void {

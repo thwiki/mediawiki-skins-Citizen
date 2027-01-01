@@ -11,18 +11,47 @@
 					aria-hidden="true"
 				>
 					<div class="citizen-ui-icon mw-ui-icon-wikimedia-arrowUp"></div>
-					<div class="citizen-sticky-header-page-info">
-						<div class="citizen-sticky-header-page-title">{{{html-title}}}</div>
-						<div class="citizen-sticky-header-page-tagline">{{{html-sticky-header-tagline}}}</div>
-					</div>
+					<div class="citizen-sticky-header-page-title">{{{html-title}}}</div>
 				</a>
 			</div>
 			<div class="citizen-sticky-header-end" aria-hidden="true">
-				{{#array-icon-buttons}}
-					{{>Button}}
-				{{/array-icon-buttons}}
-				<div id="citizen-sticky-header-languages" class="citizen-sticky-header-dropdown-container"></div>
-				<div id="citizen-sticky-header-more" class="citizen-sticky-header-dropdown-container"></div>
+				{{! These pass clicks on to the page tools. see PageActions.php }}
+				{{#array-actions}}
+				<button
+					type="button"
+					id="{{id}}-sticky-header"
+					class="cdx-button cdx-button--weight-quiet cdx-button--icon-only cdx-button--size-large"
+					data-mw-citizen-click-target="{{target}}"
+					title="{{text}}"
+					tabindex="-1">
+					{{#icon}}{{>Icon}}{{/icon}}
+					<span>{{text}}</span>
+				</button>
+				{{/array-actions}}
+				{{! These open the menus of the page tools. see PageTools.mustache }}
+				{{#data-page-tools.has-languages}}
+				<button
+					type="button"
+					class="citizen-languages-button cdx-button cdx-button--weight-quiet cdx-button--icon-only cdx-button--size-large"
+					popovertarget="citizen-languages__card"
+					title="{{msg-citizen-languages-toggle}}"
+					data-counter-text="{{data-page-tools.int-language-count}}"
+					tabindex="-1">
+					<span class="citizen-ui-icon mw-ui-icon-wikimedia-language"></span>
+					<span>{{msg-citizen-languages-toggle}}</span>
+				</button>
+				{{/data-page-tools.has-languages}}
+				{{#data-page-tools.has-overflow}}
+				<button
+					type="button"
+					class="cdx-button cdx-button--weight-quiet cdx-button--icon-only cdx-button--size-large"
+					popovertarget="citizen-page-actions-more__card"
+					title="{{msg-citizen-actions-more-toggle}}"
+					tabindex="-1">
+					<span class="citizen-ui-icon mw-ui-icon-wikimedia-ellipsis"></span>
+					<span>{{msg-citizen-actions-more-toggle}}</span>
+				</button>
+				{{/data-page-tools.has-overflow}}
 			</div>
 		</div>
 	</div>

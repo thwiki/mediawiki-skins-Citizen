@@ -1,0 +1,8 @@
+// light-dark() takes only colors, so the other tokens that change in dark themes
+// are set here
+.tokens-dark-overrides() {
+	--opacity-glass: 0.8;
+	--shadow-opacity: 0.44;
+	--filter-invert: invert( 1 ) hue-rotate( 180deg );
+	--mix-blend-mode-blend: screen;
+}

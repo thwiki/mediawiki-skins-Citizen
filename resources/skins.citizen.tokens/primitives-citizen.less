@@ -1,0 +1,37 @@
+// Also the fallback in skins.citizen.preferences/themePreview.less
+@color-primary-oklch__h-default: 262.29;
+
+.tokens-primitives-citizen() {
+	// Wikis override these two hues to recolor the skin
+	--color-primary-oklch__h: @color-primary-oklch__h-default;
+	--color-neutral-oklch__h: var( --color-primary-oklch__h );
+
+	// Same lightness as Codex's blue. Chroma peaks at -700, the accent color.
+	--color-primary-50: oklch( 95% 0.024 var( --color-primary-oklch__h ) );
+	--color-primary-100: oklch( 92% 0.04 var( --color-primary-oklch__h ) );
+	--color-primary-200: oklch( 86% 0.06 var( --color-primary-oklch__h ) );
+	--color-primary-300: oklch( 80% 0.085 var( --color-primary-oklch__h ) );
+	--color-primary-400: oklch( 72% 0.108 var( --color-primary-oklch__h ) );
+	--color-primary-500: oklch( 62% 0.13 var( --color-primary-oklch__h ) );
+	--color-primary-600: oklch( 58% 0.152 var( --color-primary-oklch__h ) );
+	--color-primary-700: oklch( 53% 0.17 var( --color-primary-oklch__h ) );
+	--color-primary-800: oklch( 47% 0.15 var( --color-primary-oklch__h ) );
+	--color-primary-900: oklch( 34% 0.105 var( --color-primary-oklch__h ) );
+	--color-primary-1000: oklch( 16% 0.05 var( --color-primary-oklch__h ) );
+
+	// Codex's gray with a hint of the hue, and darker from -500 on.
+	// -0 is the light page background. Text that must stay white in every theme
+	// reads --color-white instead, so that a tinted page does not tint it.
+	--color-neutral-0: #fff;
+	--color-neutral-50: oklch( 98% 0.005 var( --color-neutral-oklch__h ) );
+	--color-neutral-100: oklch( 94% 0.012 var( --color-neutral-oklch__h ) );
+	--color-neutral-200: oklch( 90% 0.02 var( --color-neutral-oklch__h ) );
+	--color-neutral-300: oklch( 84% 0.028 var( --color-neutral-oklch__h ) );
+	--color-neutral-400: oklch( 73% 0.035 var( --color-neutral-oklch__h ) );
+	--color-neutral-500: oklch( 51% 0.04 var( --color-neutral-oklch__h ) );
+	--color-neutral-600: oklch( 39% 0.035 var( --color-neutral-oklch__h ) );
+	--color-neutral-700: oklch( 30% 0.028 var( --color-neutral-oklch__h ) );
+	--color-neutral-800: oklch( 22% 0.02 var( --color-neutral-oklch__h ) );
+	--color-neutral-900: oklch( 17% 0.012 var( --color-neutral-oklch__h ) );
+	--color-neutral-1000: oklch( 11% 0.01 var( --color-neutral-oklch__h ) );
+}

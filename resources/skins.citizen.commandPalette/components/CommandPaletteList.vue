@@ -38,6 +38,7 @@
 <script>
 const { defineComponent, ref } = require( 'vue' );
 const CommandPaletteListItem = require( './CommandPaletteListItem.vue' );
+const pickProps = require( '../utils/pickProps.js' );
 
 // @vue/component
 module.exports = exports = defineComponent( {
@@ -99,7 +100,7 @@ module.exports = exports = defineComponent( {
 			const highlightQuery = listItem.highlightTerm ?? props.searchQuery;
 
 			return {
-				...listItem,
+				...pickProps( listItem, CommandPaletteListItem ),
 				active: listItem.id === activeItemId.value,
 				highlighted: index === props.highlightedItemIndex,
 				searchQuery: highlightQuery.trim(),

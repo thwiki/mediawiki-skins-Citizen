@@ -6,14 +6,15 @@ namespace MediaWiki\Skins\Citizen\Components;
 
 use MediaWiki\Html\Html;
 use MediaWiki\Language\Language;
+use MediaWiki\Language\MessageLocalizer;
+use MediaWiki\User\Registration\UserRegistrationLookup;
 use MediaWiki\User\TempUser\TempUserConfig;
 use MediaWiki\User\User;
 use MediaWiki\User\UserGroupManager;
 use MediaWiki\User\UserGroupMembership;
-use MessageLocalizer;
+use Wikimedia\Parsoid\Core\DOMCompat;
 use Wikimedia\Parsoid\DOM\Element;
 use Wikimedia\Parsoid\DOM\Text;
-use Wikimedia\Parsoid\Utils\DOMCompat;
 use Wikimedia\Parsoid\Utils\DOMUtils;
 
 /**
@@ -26,8 +27,10 @@ class CitizenComponentUserInfo implements CitizenComponent {
 		private readonly Language $lang,
 		private readonly MessageLocalizer $localizer,
 		private readonly User $user,
+		private readonly UserRegistrationLookup $userRegistrationLookup,
 		private readonly TempUserConfig $tempUserConfig,
 		private readonly array $userPageData,
+		private readonly string $htmlAccountItems = '',
 	) {
 	}
 
@@ -51,7 +54,7 @@ class CitizenComponentUserInfo implements CitizenComponent {
 	 * Get the user registration date
 	 */
 	private function getUserRegistration(): ?array {
-		$timestamp = $this->user->getRegistration();
+		$timestamp = $this->userRegistrationLookup->getRegistration( $this->user );
 
 		if ( $timestamp === false || $timestamp === null ) {
 			return null;
@@ -105,18 +108,14 @@ class CitizenComponentUserInfo implements CitizenComponent {
 			}
 
 			$title = UserGroupMembership::getGroupPage( $group );
-			$link = $title
-				? new CitizenComponentLink( $title->getLinkURL(), $text )
-				: null;
-
-			$listItem = new CitizenComponentMenuListItem(
-				$link,
-				'citizen-userInfo-usergroup',
-				sprintf( 'group-%s-member', $group ),
-				$link ? '' : $text
-			);
-
-			$listItems[] = $listItem->getTemplateData();
+			$listItems[] = [
+				'item-id' => "group-$group-member",
+				'array-links' => $title ? [
+					'text' => $text,
+					'array-attributes' => [ [ 'key' => 'href', 'value' => $title->getLinkURL() ] ],
+				] : null,
+				'text' => $title ? '' : $text,
+			];
 		}
 
 		return [
@@ -148,14 +147,10 @@ class CitizenComponentUserInfo implements CitizenComponent {
 			}
 		}
 
-		$menu = new CitizenComponentMenu( [
+		return [
 			'id' => 'citizen-user-menu-userpage',
-			'class' => null,
-			'label' => null,
-			'html-items' => $htmlItems
-		] );
-
-		return $menu->getTemplateData();
+			'html-items' => $htmlItems,
+		];
 	}
 
 	/**
@@ -309,6 +304,10 @@ class CitizenComponentUserInfo implements CitizenComponent {
 				'title' => $localizer->msg( 'notloggedin' ),
 				'text' => $localizer->msg( $anonText )
 			];
+		}
+
+		if ( $this->htmlAccountItems !== '' ) {
+			$data['html-account-items'] = $this->htmlAccountItems;
 		}
 
 		return $data;

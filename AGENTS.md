@@ -2,7 +2,7 @@
 
 ## Overview
 
-Citizen is a MediaWiki skin (requires MW 1.43+) built on `SkinMustache`. It uses PHP for server-side rendering, Mustache templates, LESS for styles, and vanilla JS/Vue 3 for client-side interactivity via MediaWiki's ResourceLoader.
+Citizen is a MediaWiki skin (requires MW 1.47+) built on `SkinMustache`. It uses PHP for server-side rendering, Mustache templates, LESS for styles, and vanilla JS/Vue 3 for client-side interactivity via MediaWiki's ResourceLoader.
 
 ## Verification
 
@@ -22,7 +22,7 @@ Auto-fix commands: `composer fix` (PHP), `npm run lint:fix:js` (JS), `npm run li
 
 `tsconfig.json`'s `include` names every checked path explicitly rather than relying on imports to pull files in, so coverage does not shrink silently when an import is removed. Vue SFC script bodies are not covered — those need `vue-tsc`.
 
-`strict` is enabled a flag at a time rather than as a bundle, because its members cost very different amounts here. All are on except `noImplicitAny`, which is 524 diagnostics of missing parameter annotations rather than defects. Do not switch on bare `strict` — it turns that one on too.
+`strict` is enabled a flag at a time rather than as a bundle, because its members cost very different amounts here. All are on except `noImplicitAny`, which is 524 diagnostics of missing parameter annotations rather than defects. Do not switch on bare `strict` — it turns that one on too. TypeScript 6 and later default `strict` to on, so the explicit `"noImplicitAny": false` has to stay.
 
 Two idioms the checker cannot follow, both of which appear in this codebase: a parameter defaulted with `x = x || {}` in the body does not stay narrowed inside a closure, so use a default parameter; and a `typeof obj.method === 'function'` guard does not survive into a callback, so bind the method to a local first.
 
@@ -92,10 +92,11 @@ To add a new skill, create `.agents/skills/<name>/SKILL.md` with frontmatter (`n
 
 - CSS custom properties (from `tokens-citizen.less`) preferred over LESS variables
 - Only import `variables.less` or `mixins.less` when LESS-specific features are needed
+- `resources/mediawiki.less/mediawiki.mixins.less` extends core's `.darkmode-override()` to Black and wiki-defined dark themes, for core and extension styles too. Don't repeat an upstream `.darkmode-override()` rule in `skinStyles/`. Upstream styles that name `skin-theme-clientpref-night` themselves still miss those themes
 
 ### Codex
 
-- Use the Codex version bundled with MediaWiki — do not assume a specific version. The minimum is v1.14.0 (bundled with MW 1.43), but newer MW versions may provide a newer Codex.
+- Use the Codex version bundled with MediaWiki — do not assume a specific version. The minimum is v2.7.0 (bundled with MW 1.47), but newer MW versions may provide a newer Codex.
 - Codex components requiring JS must be listed in `skin.json` under the appropriate `CodexModule`
 - A module's `codex.js` is generated at request time and has no on-disk counterpart, so Vitest resolves the components' `require( '…/codex.js' )` to `tests/vitest/mocks/codex.js`. Register stubs with `setCodexStubs()` **before** importing the component — it destructures at module-evaluation time.
 
@@ -167,7 +168,7 @@ For every cache-breaking change, in the **same commit**:
 
    **A slice is a standalone stylesheet, not a fragment of `skin.less`.**
    ResourceLoader compiles every style file as its own LESS entry point, and
-   `CompatSkinModule` appends slices *after* all base styles. Copy-pasting a
+   `CitizenSkinModule` appends slices *after* all base styles. Copy-pasting a
    rule verbatim is therefore wrong. Adapt each rule you move:
 
    - **Carry the imports.** Open the slice with
@@ -220,11 +221,11 @@ For every cache-breaking change, in the **same commit**:
      put any generation gate at the front of that reconstructed chain. An
      orphaned inner block without `&` is valid CSS that applies everywhere; with
      `&` it resolves against an empty parent and silently loses its gate.
-   - **Re-open `@layer citizen-tokens` — for token-module rules only.** The
-     layer belongs to rules whose home is `skins.citizen.tokens` /
-     `skins.citizen.tokens.new`, and only those. Unlayered rules beat layered
-     ones, so an unwrapped copy of one starts overriding operator CSS in
-     `MediaWiki:Citizen.css` — and it renders *identically* to the layered
+   - **Re-open `@layer citizen-tokens` — for token rules only.** The layer
+     belongs to rules from `skins.citizen.tokens` and `tokens-citizen.less`
+     (`skin.less` adds it around the import), and only those. Unlayered rules
+     beat layered ones, so an unwrapped copy of one starts overriding operator
+     CSS in `MediaWiki:Citizen.css` — and it renders *identically* to the layered
      original on every wiki that has no such override, so eyeballing cannot find
      it.
 
@@ -234,17 +235,16 @@ For every cache-breaking change, in the **same commit**:
      `--backdrop-filter-frosted-glass`, `--opacity-glass`,
      `--filter-image-brightness`, each gated on a server-rendered
      `citizen-feature-*-clientpref-*` root class — the textbook cache-breaking
-     shape), `common/print.less` and `tokens-citizen.less`. Wrapping one of
-     those in `@layer citizen-tokens` makes the slice copy **lose to the
-     unlayered base declaration and stop applying at all**: it compiles, it
-     lints, and it ships completely inert — the exact failure the slice existed
-     to prevent. When in doubt, keep the slice at the layering its source had.
+     shape) and `common/print.less`. Wrapping one of those in `@layer
+     citizen-tokens` makes the slice copy **lose to the unlayered base
+     declaration and stop applying at all**: it compiles, it lints, and it ships
+     completely inert — the exact failure the slice existed to prevent. When in
+     doubt, keep the slice at the layering its source had.
 
-     `CompatSliceCompileTest` derives the owned set at run time — everything the
-     two token modules declare inside `@layer citizen-tokens`, minus everything
-     `skins.citizen.styles` declares root-scoped outside it — and fails only a
-     slice that declares an *owned* property on a `:root`/`html` selector
-     outside the layer.
+     `CompatSliceCompileTest` derives the layered tokens at run time —
+     everything the skin declares inside `@layer citizen-tokens`, minus
+     everything it declares root-scoped outside it — and fails only a slice that
+     declares one of them on a `:root`/`html` selector outside the layer.
    - **Check what used to override it.** Slices win cascade ties. If anything
      later in `skin.less`'s import order restates the same property for an
      equally specific selector (e.g. `common/links.less` layers a Citizen link
@@ -257,8 +257,8 @@ For every cache-breaking change, in the **same commit**:
    **Coverage:** `composer phpunit` compiles every slice
    (`CompatSliceCompileTest`) and catches missing imports, unresolvable `url()`
    — including one emitted by an imported mixin, reported as a missing local
-   file ref under `resources/compat/` — and a *token-module-owned* custom
-   property left on a `:root`/`html` selector outside `@layer citizen-tokens`.
+   file ref under `resources/compat/` — and a layered token left on a
+   `:root`/`html` selector outside `@layer citizen-tokens`.
    It deliberately does **not** flag a root-scoped property that
    `skins.citizen.styles` also declares unlayered (layering that would break
    it), and it cannot see a token rule moved onto a non-root selector, nor a
@@ -299,7 +299,7 @@ For every cache-breaking change, in the **same commit**:
 
    For a **first** reuse the two selectors are mutually exclusive, so nothing
    depends on source order. Delete the discriminator class in the same commit
-   that deletes the slice. (Same shape as the `citizen-v4` preview gate, but
+   that deletes the slice. (Same shape as the `citizen-v5` preview gate, but
    element-scoped, so any number of flips coexist.)
 
    **Fallback: the root marker**, when no single element can carry a
@@ -432,7 +432,7 @@ For every cache-breaking change, in the **same commit**:
    — `:root { --<moved-token>: #f0f; }` for a moved token, otherwise the same
    property on an equally specific selector — reload the frozen page, and
    confirm the site CSS still wins. (`CompatSliceCompileTest` already fails a
-   token-module rule that lost `@layer citizen-tokens`; this step covers the
+   token rule that lost `@layer citizen-tokens`; this step covers the
    ties it cannot see.) Revert the test CSS afterwards.
 8. Remove the flag from `LocalSettings.php` and delete `frozen-old.html`.
 
@@ -460,8 +460,9 @@ Breaking changes never ship unguarded — they ride the preview channel until th
 
 - Gating is for unavoidable breaking changes only — anything that works in both worlds ships normally, ungated.
 - One resolution per request: `PreviewChannel::isPreview()` via `SkinHooks::applyPreviewChannel()`. Never re-read `$wgCitizenPreview`/cookie/URL elsewhere.
-- New-world code gates on the `citizen-v4` generation class (`:root.citizen-v4` in LESS, `is-v4` template data, `classList.contains( 'citizen-v4' )` in JS).
-- Legacy-side code that dies at the 4.0 flip carries a `citizen-v4-remove` comment.
+- New-world code gates on the `citizen-v5` generation class (`:root.citizen-v5` in LESS, `is-v5` template data, `classList.contains( 'citizen-v5' )` in JS).
+- Legacy-side code that dies at the 5.0 flip carries a `citizen-v5-remove` comment.
+- Every page carries `citizen-v4`, the previous cycle's class, until 5.0. Skin code must not gate on it: HTML cached before 4.0 lacks it.
 - Gate CSS on the class, not on module presence — the class travels with cached HTML.
 - Gated user-facing commits get a "(preview)" suffix in the subject.
 

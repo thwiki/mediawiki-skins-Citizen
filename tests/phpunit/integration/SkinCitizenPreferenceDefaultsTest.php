@@ -33,14 +33,13 @@ class SkinCitizenPreferenceDefaultsTest extends MediaWikiIntegrationTestCase {
 		return new SkinCitizen(
 			$this->getServiceContainer()->getUserFactory(),
 			$this->getServiceContainer()->getGenderCache(),
-			$this->getServiceContainer()->getUserIdentityLookup(),
 			$this->getServiceContainer()->getLanguageConverterFactory(),
 			$this->getServiceContainer()->getLanguageNameUtils(),
 			$this->getServiceContainer()->getPermissionManager(),
 			$this->getServiceContainer()->getUserGroupManager(),
-			$this->getServiceContainer()->getUrlUtils(),
 			$this->getServiceContainer()->getTempUserConfig(),
 			$this->getServiceContainer()->getSpecialPageFactory(),
+			$this->getServiceContainer()->getUserRegistrationLookup(),
 			null,
 			[
 				'name' => 'Citizen',
@@ -75,8 +74,7 @@ class SkinCitizenPreferenceDefaultsTest extends MediaWikiIntegrationTestCase {
 			'citizen-feature-custom-width-clientpref-standard', $attrs['class'] );
 	}
 
-	public function testJsonThemeDefaultOverridesConfig(): void {
-		$this->overrideConfigValues( [ 'CitizenThemeDefault' => 'light' ] );
+	public function testJsonThemeDefaultIsStamped(): void {
 		$this->setPreferencesJson(
 			'{ "preferences": { "skin-theme": { "default": "night" } } }'
 		);
@@ -86,7 +84,7 @@ class SkinCitizenPreferenceDefaultsTest extends MediaWikiIntegrationTestCase {
 		$this->assertStringContainsString(
 			'skin-theme-clientpref-night', $attrs['class'] );
 		$this->assertStringNotContainsString(
-			'skin-theme-clientpref-day', $attrs['class'] );
+			'skin-theme-clientpref-os', $attrs['class'] );
 	}
 
 	public function testJsonAddedPreferenceIsStamped(): void {
@@ -126,14 +124,5 @@ class SkinCitizenPreferenceDefaultsTest extends MediaWikiIntegrationTestCase {
 
 		$this->assertStringContainsString(
 			'citizen-feature-custom-width-clientpref-standard', $attrs['class'] );
-	}
-
-	public function testThemeConfigStillMapsLegacyVocabulary(): void {
-		$this->overrideConfigValues( [ 'CitizenThemeDefault' => 'dark' ] );
-
-		$attrs = $this->createSkinInstance()->getHtmlElementAttributes();
-
-		$this->assertStringContainsString(
-			'skin-theme-clientpref-night', $attrs['class'] );
 	}
 }

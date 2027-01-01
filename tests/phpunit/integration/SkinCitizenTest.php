@@ -4,15 +4,17 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Skins\Citizen\Tests\Integration;
 
+use MediaWiki\Context\RequestContext;
 use MediaWiki\MainConfigNames;
+use MediaWiki\Parser\ParserOutputFlags;
 use MediaWiki\Request\FauxRequest;
-use MediaWiki\ResourceLoader\Module;
 use MediaWiki\Skins\Citizen\CompatSlices;
-use MediaWiki\Skins\Citizen\ResourceLoader\CompatSkinModule;
+use MediaWiki\Skins\Citizen\ResourceLoader\CitizenSkinModule;
 use MediaWiki\Skins\Citizen\SkinCitizen;
 use MediaWiki\Title\Title;
 use MediaWikiIntegrationTestCase;
-use RequestContext;
+use Wikimedia\ObjectCache\HashBagOStuff;
+use Wikimedia\ObjectCache\WANObjectCache;
 use Wikimedia\Parsoid\Core\SectionMetadata;
 use Wikimedia\Parsoid\Core\TOCData;
 use Wikimedia\TestingAccessWrapper;
@@ -49,14 +51,13 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 		return new SkinCitizen(
 			$this->getServiceContainer()->getUserFactory(),
 			$this->getServiceContainer()->getGenderCache(),
-			$this->getServiceContainer()->getUserIdentityLookup(),
 			$this->getServiceContainer()->getLanguageConverterFactory(),
 			$this->getServiceContainer()->getLanguageNameUtils(),
 			$this->getServiceContainer()->getPermissionManager(),
 			$this->getServiceContainer()->getUserGroupManager(),
-			$this->getServiceContainer()->getUrlUtils(),
 			$this->getServiceContainer()->getTempUserConfig(),
 			$this->getServiceContainer()->getSpecialPageFactory(),
+			$this->getServiceContainer()->getUserRegistrationLookup(),
 			null,
 			[
 				'name' => 'Citizen',
@@ -77,51 +78,6 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 			[ 'theme-color', '#ffaabb' ],
 			$out->getMetaTags()
 		);
-	}
-
-	public function testManifestLinkAddedWhenEnabled(): void {
-		$this->overrideConfigValues( [
-			'CitizenEnableManifest' => true,
-		] );
-
-		$skin = $this->createSkinInstance();
-		$out = $skin->getOutput();
-		$skin->initPage( $out );
-
-		$expected = [
-			'rel' => 'manifest',
-			'href' => $this->getServiceContainer()->getUrlUtils()->expand(
-				wfAppendQuery( wfScript( 'api' ), [ 'action' => 'appmanifest' ] ),
-				PROTO_RELATIVE
-			),
-		];
-
-		$this->assertContains( $expected, $out->getLinkTags() );
-	}
-
-	public function testManifestLinkNotAddedWhenDisabled(): void {
-		$this->overrideConfigValues( [
-			'CitizenEnableManifest' => false,
-		] );
-
-		$skin = $this->createSkinInstance();
-		$out = $skin->getOutput();
-		$skin->initPage( $out );
-
-		$this->assertSame( [], $out->getLinkTags() );
-	}
-
-	public function testManifestLinkNotAddedOnPrivateWiki(): void {
-		$this->overrideConfigValues( [
-			'CitizenEnableManifest' => true,
-			'GroupPermissions' => [ '*' => [ 'read' => false ] ],
-		] );
-
-		$skin = $this->createSkinInstance();
-		$out = $skin->getOutput();
-		$skin->initPage( $out );
-
-		$this->assertSame( [], $out->getLinkTags() );
 	}
 
 	public function testCjkFontModuleEnabled(): void {
@@ -150,27 +106,26 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
-	public function testSetSkinThemeWithInvalidValueFallsBackToOs(): void {
-		$this->overrideConfigValues( [
-			'CitizenThemeDefault' => 'invalid-value',
-		] );
-
-		// A config value outside the clientpref charset falls back to the
-		// built-in os default instead of leaving the page with no theme class.
+	public function testSkinThemeDefaultsToOs(): void {
 		$skin = $this->createSkinInstance();
+
 		$attrs = $skin->getHtmlElementAttributes();
+
 		$this->assertStringContainsString( 'skin-theme-clientpref-os', $attrs['class'] );
 	}
 
-	public function testSetSkinThemeWithCustomValue(): void {
+	public function testRemovedThemeDefaultConfigHasNoEffect(): void {
+		// $wgCitizenThemeDefault was removed in 4.0; a wiki that still sets it
+		// gets the built-in default until it moves to the JSON default.
 		$this->overrideConfigValues( [
-			'CitizenThemeDefault' => 'black',
+			'CitizenThemeDefault' => 'dark',
 		] );
-
 		$skin = $this->createSkinInstance();
+
 		$attrs = $skin->getHtmlElementAttributes();
 
-		$this->assertStringContainsString( 'skin-theme-clientpref-black', $attrs['class'] );
+		$this->assertStringContainsString( 'skin-theme-clientpref-os', $attrs['class'] );
+		$this->assertStringNotContainsString( 'skin-theme-clientpref-night', $attrs['class'] );
 	}
 
 	public function testHeaderPositionMobileDefault(): void {
@@ -268,12 +223,12 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 	 * every gate in the window breaks at once, silently.
 	 *
 	 * @covers \MediaWiki\Skins\Citizen\CompatSlices
-	 * @covers \MediaWiki\Skins\Citizen\ResourceLoader\CompatSkinModule
+	 * @covers \MediaWiki\Skins\Citizen\ResourceLoader\CitizenSkinModule
 	 */
 	public function testMarkerBasePathMatchesTheModuleServingSlices(): void {
 		$module = $this->getServiceContainer()->getResourceLoader()
 			->getModule( 'skins.citizen.styles' );
-		$this->assertInstanceOf( CompatSkinModule::class, $module );
+		$this->assertInstanceOf( CitizenSkinModule::class, $module );
 
 		$moduleBasePath = TestingAccessWrapper::newFromObject( $module )->localBasePath;
 
@@ -302,6 +257,122 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 	}
 
 	/**
+	 * A Parsoid page with one section, as core renders it before any
+	 * collapsible-sections wrapping.
+	 */
+	private const PARSOID_SECTION_HTML = '<div class="mw-parser-output">'
+		. '<section data-mw-section-id="0"><p>Lead</p></section>'
+		. '<section data-mw-section-id="1"><div class="mw-heading mw-heading2"><h2 id="Foo">Foo</h2></div>'
+		. '<p>Bar</p></section></div>';
+
+	/**
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 */
+	public function testBodyContentIsLeftAloneWhenCoreWrappedTheSections(): void {
+		$this->overrideConfigValue( 'CitizenEnableCollapsibleSections', true );
+		$skin = $this->createSkinForRequest( Title::newFromText( 'SectionsWrapTest' ) );
+		$out = $skin->getOutput();
+		$out->addHTML( self::PARSOID_SECTION_HTML );
+		$out->getMetadata()->setOutputFlag( ParserOutputFlags::COLLAPSIBLE_SECTIONS );
+
+		$html = $skin->getTemplateData()['data-body-content']['html-body-content'];
+
+		$this->assertStringContainsString( self::PARSOID_SECTION_HTML, $html );
+		$this->assertStringNotContainsString( 'citizen-section-body', $html );
+	}
+
+	/**
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 */
+	public function testBodyContentIsWrappedWhenCoreDidNotWrapTheSections(): void {
+		$this->overrideConfigValue( 'CitizenEnableCollapsibleSections', true );
+		$skin = $this->createSkinForRequest( Title::newFromText( 'SectionsWrapTest' ) );
+		$skin->getOutput()->addHTML( self::PARSOID_SECTION_HTML );
+
+		$html = $skin->getTemplateData()['data-body-content']['html-body-content'];
+
+		$this->assertStringContainsString( '<div class="citizen-section-body"><p>Bar</p></div>', $html );
+	}
+
+	/**
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 */
+	public function testPortletsWithoutCoreMessagesUseLocalizedLabels(): void {
+		$skin = $this->createSkinForRequest( Title::newFromText( 'PortletLabelsTest' ) );
+
+		$portlets = $skin->getTemplateData()['data-portlets'];
+
+		$this->assertSame(
+			$skin->msg( 'citizen-page-associated-pages' )->text(),
+			$portlets['data-associated-pages']['label']
+		);
+		$this->assertSame(
+			$skin->msg( 'citizen-preferences-section-appearance' )->text(),
+			$portlets['data-user-interface-preferences']['label']
+		);
+	}
+
+	/**
+	 * Core gives page info items no label, so an item it adds without a matching
+	 * citizen-page-info-* message renders an empty one.
+	 *
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 * @covers \MediaWiki\Skins\Citizen\Components\CitizenComponentPageFooter
+	 */
+	public function testPageInfoItemsFromCoreHaveLabels(): void {
+		// Extensions can add items of their own, which Citizen has no messages for.
+		$this->clearHook( 'SkinAddFooterLinks' );
+		$this->clearHook( 'SkinTemplateNavigation::Universal' );
+		$skin = $this->createSkinForRequest( Title::newFromText( 'PageInfoLabelsTest' ) );
+		$skin->getOutput()->getMetadata()->setOutputFlag( ParserOutputFlags::USE_PARSOID );
+
+		$items = $skin->getTemplateData()['data-page-footer']['array-items'];
+
+		$labels = array_column( $items, 'label', 'name' );
+		$this->assertArrayHasKey( 'renderedwith', $labels );
+		$this->assertNotContains( '', $labels );
+	}
+
+	/**
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 */
+	public function testUserPageLinkIsOnlyInTheUserInfo(): void {
+		$skin = $this->createSkinForRequest( Title::makeTitle( NS_MAIN, 'UserPageLinkTest' ) );
+		RequestContext::getMain()->setUser( $this->getTestUser()->getUser() );
+		// Core sets the logged-in state here, on its way to rendering the page
+		TestingAccessWrapper::newFromObject( $skin )->setupTemplateContext();
+
+		$data = $skin->getTemplateData();
+
+		$this->assertStringContainsString(
+			'pt-userpage-2',
+			$data['data-user-info']['data-user-page']['html-items']
+		);
+		$this->assertStringContainsString( 'pt-mytalk', $data['data-portlets']['data-user-menu']['html-items'] );
+		$this->assertStringNotContainsString( 'pt-userpage', $data['data-portlets']['data-user-menu']['html-items'] );
+	}
+
+	public static function providePreferencesSettings(): iterable {
+		yield 'enabled' => [ true ];
+		yield 'disabled' => [ false ];
+	}
+
+	/**
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 * @dataProvider providePreferencesSettings
+	 */
+	public function testHeaderHasThePreferencesButtonOnlyWithThePanel( bool $enabled ): void {
+		$this->overrideConfigValue( 'CitizenEnablePreferences', $enabled );
+		$skin = $this->createSkinForRequest( Title::makeTitle( NS_MAIN, 'PreferencesButtonTest' ) );
+		$templateParser = TestingAccessWrapper::newFromObject( $skin )->getTemplateParser();
+
+		$html = $templateParser->processTemplate( 'Header', $skin->getTemplateData() );
+
+		$this->assertStringContainsString( 'citizen-userMenu', $html );
+		$this->assertSame( $enabled, str_contains( $html, 'citizen-preferences' ) );
+	}
+
+	/**
 	 * A skin rendering $title for $queryParams, with a last-modified timestamp on the
 	 * output, so Last modified always has content: what the tests below observe is
 	 * whether that flow panel is joined by anything that opens the column.
@@ -312,13 +383,8 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 		$context->setTitle( $title );
 		$context->setRequest( new FauxRequest( $queryParams ) );
 		// What core's last-modified component reads, and the only reason the
-		// aside has a panel with content here. Core keeps the timestamp in the
-		// output's metadata since 1.44 and in a field of its own before that.
-		$out = $context->getOutput();
-		$out->getMetadata()->setRevisionTimestamp( '20240315100000' );
-		if ( version_compare( MW_VERSION, '1.44', '<' ) ) {
-			$out->setRevisionTimestamp( '20240315100000' );
-		}
+		// aside has a panel with content here.
+		$context->getOutput()->getMetadata()->setRevisionTimestamp( '20240315100000' );
 
 		// Through the factory so the skin carries its skin.json options (menus,
 		// templates, messages), which getTemplateData() needs and a bare
@@ -342,22 +408,6 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 			anchor: 'History',
 			linkAnchor: 'History'
 		) ) );
-	}
-
-	/**
-	 * Writes the declaration page. The test runner turns database messages off,
-	 * which disables the MessageCache read the skin uses; production has them on.
-	 */
-	private function declarePanels( array $panels ): void {
-		$this->overrideConfigValue( MainConfigNames::UseDatabaseMessages, true );
-		$this->editPage( 'MediaWiki:Citizen-page-aside.json', json_encode( [ 'panels' => $panels ] ) );
-	}
-
-	/**
-	 * @return string[] Ids of the panels in the aside's sticky zone
-	 */
-	private function stickyPanelIds( array $data ): array {
-		return array_column( $data['data-page-aside']['array-sticky-panels'], 'panel-id' );
 	}
 
 	/**
@@ -386,7 +436,7 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 
 	/**
 	 * The counterpart of the gate above: the same panel content on an ordinary title
-	 * still opens the side column.
+	 * still opens the page column.
 	 *
 	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
 	 */
@@ -416,6 +466,53 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 	}
 
 	/**
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 */
+	public function testBackToTopLinkIsRenderedWithoutAnOutline(): void {
+		$skin = $this->createSkinForRequest( Title::newFromText( 'BackToTopTest' ) );
+
+		$data = $skin->getTemplateData();
+
+		$this->assertTrue( $data['data-dock']['has-back-to-top'] );
+	}
+
+	/**
+	 * The table of contents carries its own link back to the top.
+	 *
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 */
+	public function testBackToTopLinkIsNotRenderedWithAnOutline(): void {
+		$skin = $this->createSkinForRequest( Title::newFromText( 'BackToTopTest' ) );
+		$this->addOutline( $skin );
+
+		$data = $skin->getTemplateData();
+
+		$this->assertFalse( $data['data-dock']['has-back-to-top'] );
+	}
+
+	/**
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 */
+	public function testBackToTopLinkIsNotRenderedOnTheMainPageView(): void {
+		$skin = $this->createSkinForRequest( Title::newMainPage() );
+
+		$data = $skin->getTemplateData();
+
+		$this->assertFalse( $data['data-dock']['has-back-to-top'] );
+	}
+
+	/**
+	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 */
+	public function testBackToTopLinkIsNotRenderedOnTheEditForm(): void {
+		$skin = $this->createSkinForRequest( Title::newFromText( 'BackToTopTest' ), [ 'action' => 'edit' ] );
+
+		$data = $skin->getTemplateData();
+
+		$this->assertFalse( $data['data-dock']['has-back-to-top'] );
+	}
+
+	/**
 	 * Last modified has content on almost every page, and a column of flow panels
 	 * is blank below the first screen, so it does not open the column on its own.
 	 *
@@ -430,91 +527,118 @@ class SkinCitizenTest extends MediaWikiIntegrationTestCase {
 		$this->assertNotContains( 'citizen-page-aside-enabled', $this->getAddedBodyClasses( $skin ) );
 	}
 
-	/**
-	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
-	 */
-	public function testADeclaredStickyPanelOpensTheAsideWhereItsModuleLoads(): void {
-		$this->declarePanels( [
-			'mygadget-notes' => [ 'module' => 'site', 'label' => 'Notes', 'placement' => 'sticky' ],
-		] );
-		$skin = $this->createSkinForRequest( Title::newFromText( 'PageAsideGateTest' ) );
-		$skin->getOutput()->addModules( 'site' );
-
-		$data = $skin->getTemplateData();
-
-		$this->assertTrue( $data['aside-enabled'] );
-		$this->assertSame( [ 'mygadget-notes' ], $this->stickyPanelIds( $data ) );
-		// The module fills the panel; the outline's script has nothing to do here.
-		$this->assertNotContains( 'skins.citizen.toc', $skin->getOutput()->getModules() );
-	}
-
-	/**
-	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
-	 */
-	public function testADeclaredPanelIsAbsentWhereItsModuleDoesNotLoad(): void {
-		$this->declarePanels( [
-			'mygadget-notes' => [ 'module' => 'site', 'label' => 'Notes', 'placement' => 'sticky' ],
-		] );
-		$skin = $this->createSkinForRequest( Title::newFromText( 'PageAsideGateTest' ) );
-		$this->addOutline( $skin );
-
-		$data = $skin->getTemplateData();
-
-		$this->assertSame( [ 'toc' ], $this->stickyPanelIds( $data ) );
-	}
-
-	/**
-	 * Restricted special pages and safemode keep site scripts off the page after
-	 * Gadgets has queued them, so a frame there would never be filled.
-	 *
-	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
-	 */
-	public function testADeclaredPanelIsAbsentWhereThePageDisallowsItsModule(): void {
-		$this->declarePanels( [
-			'mygadget-notes' => [ 'module' => 'site', 'label' => 'Notes', 'placement' => 'sticky' ],
-		] );
-		$skin = $this->createSkinForRequest( Title::newFromText( 'PageAsideGateTest' ) );
-		$out = $skin->getOutput();
-		$out->addModules( 'site' );
-		$out->reduceAllowedModules( Module::TYPE_SCRIPTS, Module::ORIGIN_CORE_INDIVIDUAL );
-
-		$data = $skin->getTemplateData();
-
-		$this->assertFalse( $data['aside-enabled'] );
-		$this->assertSame( [], $this->stickyPanelIds( $data ) );
-	}
-
-	/**
-	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
-	 */
-	public function testTheMainPageViewDoesNotReadDeclarations(): void {
-		$this->declarePanels( [
-			'mygadget-notes' => [ 'module' => 'site', 'label' => 'Notes', 'placement' => 'sticky' ],
-		] );
+	public function testSiteColumnMenuSectionsTakeTheSidebarMenusPlaces(): void {
+		// The test runner turns database messages off, which disables the
+		// MessageCache read the skin uses
+		$this->overrideConfigValue( MainConfigNames::UseDatabaseMessages, true );
+		$this->editPage( 'MediaWiki:Citizen-main-menu.json', json_encode( [
+			[ 'id' => 'guides', 'label' => 'Guides', 'items' => [ [ 'label' => 'Example', 'link' => 'Example' ] ] ],
+		] ) );
 		$skin = $this->createSkinForRequest( Title::newMainPage() );
-		$skin->getOutput()->addModules( 'site' );
 
-		$data = $skin->getTemplateData();
+		$sidebar = $skin->buildSidebar();
+		$menu = $skin->getTemplateData()['data-main-menu'];
 
-		$this->assertSame( [], $this->stickyPanelIds( $data ) );
+		$this->assertArrayHasKey( 'guides', $sidebar );
+		$this->assertArrayNotHasKey( 'navigation', $sidebar );
+		$this->assertSame( 'p-guides', $menu['data-portlets-first']['id'] );
+		$this->assertSame( [ 'Example' ], array_column( $menu['data-portlets-first']['array-tree-items'], 'text' ) );
+	}
+
+	public function testSiteColumnMenuMarksThePageBeingViewed(): void {
+		$this->overrideConfigValue( MainConfigNames::UseDatabaseMessages, true );
+		$this->editPage( 'MediaWiki:Citizen-main-menu.json', json_encode( [
+			[ 'label' => 'Guides', 'items' => [
+				[ 'label' => 'Here', 'link' => 'Menu current page' ],
+				[ 'label' => 'There', 'link' => 'Elsewhere' ],
+			] ],
+		] ) );
+		$skin = $this->createSkinForRequest( Title::newFromText( 'Menu current page' ) );
+
+		$items = $skin->getTemplateData()['data-main-menu']['data-portlets-first']['array-tree-items'];
+
+		$current = array_map(
+			static fn ( array $item ): bool => in_array(
+				[ 'key' => 'aria-current', 'value' => 'page' ],
+				$item['data-link']['array-attributes'],
+				true
+			),
+			$items
+		);
+		$this->assertSame( [ true, false ], $current );
+	}
+
+	public function testSiteColumnMenuSectionsFollowThePagePastTheSidebarCache(): void {
+		$this->overrideConfigValues( [
+			MainConfigNames::UseDatabaseMessages => true,
+			MainConfigNames::EnableSidebarCache => true,
+		] );
+		$this->setService( 'MainWANObjectCache', new WANObjectCache( [ 'cache' => new HashBagOStuff() ] ) );
+		$menu = [ [ 'id' => 'guides', 'label' => 'Guides', 'items' => [ [ 'label' => 'A', 'link' => 'A' ] ] ] ];
+		$this->editPage( 'MediaWiki:Citizen-main-menu.json', json_encode( $menu ) );
+		// Caches the sidebar for a language whose cache an edit in the content language leaves alone
+		$this->createSkinForRequest( Title::newMainPage(), [ 'uselang' => 'de' ] )->buildSidebar();
+		$menu[] = [ 'id' => 'community', 'label' => 'Community', 'items' => [ [ 'label' => 'B', 'link' => 'B' ] ] ];
+		$this->editPage( 'MediaWiki:Citizen-main-menu.json', json_encode( $menu ) );
+
+		$sidebar = $this->createSkinForRequest( Title::newMainPage(), [ 'uselang' => 'de' ] )->buildSidebar();
+
+		$this->assertSame( [ 'guides', 'community' ], array_slice( array_keys( $sidebar ), 0, 2 ) );
+	}
+
+	public function testSidebarKeepsItsMenusWithoutASiteColumnMenu(): void {
+		$skin = $this->createSkinForRequest( Title::newMainPage() );
+
+		$sidebar = $skin->buildSidebar();
+
+		$this->assertArrayHasKey( 'navigation', $sidebar );
+	}
+
+	public static function provideSidebarsWithAToolbox(): iterable {
+		$menus = "* navigation\n** mainpage|mainpage\n* help\n** helppage|help";
+		yield 'last, where core adds it' => [ $menus, [ 'p-navigation', 'p-help' ] ];
+		yield 'first' => [ "* TOOLBOX\n$menus", [ 'p-navigation', 'p-help' ] ];
+		yield 'in an empty sidebar' => [ '', [] ];
 	}
 
 	/**
-	 * @covers \MediaWiki\Skins\Citizen\SkinCitizen::getTemplateData
+	 * @dataProvider provideSidebarsWithAToolbox
 	 */
-	public function testADeclaredFlowPanelDoesNotOpenTheAsideOnItsOwn(): void {
-		$this->declarePanels( [
-			'mygadget-notes' => [ 'module' => 'site', 'label' => 'Notes' ],
-		] );
-		$skin = $this->createSkinForRequest( Title::newFromText( 'PageAsideGateTest' ) );
-		$skin->getOutput()->addModules( 'site' );
+	public function testToolboxIsInThePageToolsWhereverTheSidebarHasIt( string $sidebar, array $mainMenuIds ): void {
+		$this->overrideConfigValue( MainConfigNames::UseDatabaseMessages, true );
+		$this->editPage( 'MediaWiki:Sidebar', $sidebar );
+		$skin = $this->createSkinForRequest( Title::newFromText( 'Toolbox test' ) );
 
 		$data = $skin->getTemplateData();
 
-		$this->assertFalse( $data['aside-enabled'] );
-		$this->assertContains(
-			'mygadget-notes',
-			array_column( $data['data-page-aside']['array-flow-panels'], 'panel-id' )
+		$mainMenu = $data['data-main-menu'];
+		$this->assertSame( [ 'p-tb' ], array_column( $data['data-page-tools']['data-article-tools'], 'id' ) );
+		$this->assertSame(
+			$mainMenuIds,
+			array_column( [ $mainMenu['data-portlets-first'] ?? [], ...$mainMenu['array-portlets-rest'] ], 'id' )
+		);
+	}
+
+	public static function provideSiteColumnMenuIcons(): iterable {
+		yield 'an item with an icon' => [ [ 'icon' => 'home' ], true ];
+		yield 'no item with an icon' => [ [], false ];
+	}
+
+	/**
+	 * @dataProvider provideSiteColumnMenuIcons
+	 */
+	public function testSiteColumnMenuIconStylesLoadOnlyForAMenuWithIcons( array $icon, bool $expected ): void {
+		$this->overrideConfigValue( MainConfigNames::UseDatabaseMessages, true );
+		$this->editPage( 'MediaWiki:Citizen-main-menu.json', json_encode( [
+			[ 'label' => 'Guides', 'items' => [ [ 'label' => 'Example', 'link' => 'Example' ] + $icon ] ],
+		] ) );
+		$skin = $this->createSkinForRequest( Title::newMainPage() );
+
+		$skin->getTemplateData();
+
+		$this->assertSame(
+			$expected,
+			in_array( 'skins.citizen.menuIcons', $skin->getOutput()->getModuleStyles(), true )
 		);
 	}
 }

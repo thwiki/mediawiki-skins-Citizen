@@ -84,7 +84,7 @@
 							@update:hovered="setHovered( pref.featureName, $event )"
 						></segmented-picker>
 						<theme-picker
-							v-else-if="pref.featureName === 'skin-theme' && isV4"
+							v-else-if="pref.featureName === 'skin-theme'"
 							:model-value="values[ pref.featureName ]"
 							:options="pref.options"
 							:feature-name="pref.featureName"
@@ -107,7 +107,9 @@
 </template>
 
 <script>
-const { defineComponent, computed, inject, reactive, ref, watch } = require( 'vue' );
+const {
+	defineComponent, computed, inject, reactive, ref, watch, onMounted, onUnmounted
+} = require( 'vue' );
 const { NormalizedPreferencesConfig } = require( './types.js' );
 const { CdxField, CdxSelect, CdxToggleSwitch } = require( '../../codex.js' );
 const RadioGroup = require( './RadioGroup.vue' );
@@ -116,6 +118,7 @@ const ThemePicker = require( './ThemePicker.vue' );
 const useVisibility = require( './useVisibility.js' );
 const { resolveLabel } = require( './configRegistry.js' );
 const clientPrefs = require( './clientPrefs.polyfill.js' )();
+const SEARCH_SHORTCUT = 'citizen-feature-search-shortcut';
 
 /**
  * Capitalize the first letter of a theme value for a display label.
@@ -143,13 +146,6 @@ module.exports = exports = defineComponent( {
 	setup() {
 		/** @type {NormalizedPreferencesConfig} */
 		const config = inject( 'preferencesConfig' );
-		// The v4 theme picker (ThemePicker) replaces the legacy segmented
-		// track for skin-theme. citizen-v4-remove — at the 4.0 flip, drop
-		// the `&& isV4` from ThemePicker's template condition so it always
-		// claims skin-theme, and delete this const. RadioGroup.vue itself
-		// stays: it still renders wiki-defined radio preferences.
-		const isV4 = document.documentElement.classList.contains( 'citizen-v4' );
-
 		// A theme applied to <html> but absent from the picker options
 		// (e.g. an unregistered default) is surfaced as a real, selectable
 		// card so the panel shows the true selection. Captured once so it
@@ -161,7 +157,7 @@ module.exports = exports = defineComponent( {
 		);
 		const activeTheme = clientPrefs.get( 'skin-theme' );
 		const syntheticTheme = (
-			isV4 && typeof activeTheme === 'string' &&
+			typeof activeTheme === 'string' &&
 			!themeOptionValues.has( activeTheme )
 		) ? { value: activeTheme, label: titleCase( activeTheme ) } : null;
 
@@ -189,14 +185,20 @@ module.exports = exports = defineComponent( {
 				return;
 			}
 			const storedValue = clientPrefs.get( featureName );
+			// On cached HTML without the new class, search still accepts slash
+			// even if the wiki's default has changed since the page was cached.
+			if ( featureName === SEARCH_SHORTCUT && storedValue === false ) {
+				values[ featureName ] = '1';
+				return;
+			}
 			const allowedValues = new Set(
 				prefConfig.options.map( ( opt ) => opt.value )
 			);
-			// On Citizen 4 the theme applied to <html> is authoritative
-			// even when it isn't a registered option (e.g. an unregistered
-			// $wgCitizenThemeDefault): surface it as the selection instead
-			// of snapping to the first theme.
-			if ( featureName === 'skin-theme' && isV4 && typeof storedValue === 'string' ) {
+			// The theme applied to <html> is authoritative even when it
+			// isn't a registered option (e.g. an unregistered default):
+			// surface it as the selection instead of snapping to the first
+			// theme.
+			if ( featureName === 'skin-theme' && typeof storedValue === 'string' ) {
 				values[ featureName ] = storedValue;
 				return;
 			}
@@ -219,6 +221,16 @@ module.exports = exports = defineComponent( {
 			const { isVisible } = useVisibility( condition, themeValue );
 			visibilities[ featureName ] = isVisible;
 		}
+
+		// Search restores the saved shortcut on back/forward navigation. A panel
+		// mounted before leaving the page still has the previous switch value.
+		const syncShortcut = ( event ) => {
+			if ( event.persisted && config.preferences[ SEARCH_SHORTCUT ] ) {
+				initValue( SEARCH_SHORTCUT, config.preferences[ SEARCH_SHORTCUT ] );
+			}
+		};
+		onMounted( () => window.addEventListener( 'pageshow', syncShortcut ) );
+		onUnmounted( () => window.removeEventListener( 'pageshow', syncShortcut ) );
 
 		// Set the actual theme value now that values are populated.
 		// This must happen synchronously before setup() returns so that
@@ -297,14 +309,15 @@ module.exports = exports = defineComponent( {
 		 * Whether this preference shows its current value in the label row
 		 * instead of spelling every option out beneath it. Every control in
 		 * Appearance that draws its options as glyphs reports the current one
-		 * this way.
+		 * this way: the segmented tracks, and the theme picker, which draws
+		 * skin-theme unless an override makes it a select.
 		 *
 		 * @param {Object} pref
 		 * @return {boolean}
 		 */
 		function hasReadout( pref ) {
 			return pref.type === 'segmented' ||
-				( pref.featureName === 'skin-theme' && isV4 );
+				( pref.featureName === 'skin-theme' && pref.type !== 'select' );
 		}
 
 		/**
@@ -347,8 +360,7 @@ module.exports = exports = defineComponent( {
 			setValue,
 			setHovered,
 			hasReadout,
-			readout,
-			isV4
+			readout
 		};
 	}
 } );
@@ -366,8 +378,9 @@ module.exports = exports = defineComponent( {
 	padding-block: var( --space-md );
 }
 
+// On the line the menus' icons and labels start from
 .citizen-preferences-section {
-	margin-inline: var( --space-md );
+	margin-inline: var( --space-menu-text-inset );
 
 	&__heading {
 		margin-bottom: var( --space-sm );

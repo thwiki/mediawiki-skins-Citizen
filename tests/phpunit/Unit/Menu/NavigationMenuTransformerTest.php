@@ -5,12 +5,13 @@ declare( strict_types=1 );
 namespace MediaWiki\Skins\Citizen\Tests\Unit\Menu;
 
 use MediaWiki\Message\Message;
+use MediaWiki\Request\FauxRequest;
+use MediaWiki\Skin\SkinTemplate;
 use MediaWiki\Skins\Citizen\Menu\NavigationMenuTransformer;
 use MediaWiki\SpecialPage\SpecialPageFactory;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
 use MediaWikiUnitTestCase;
-use SkinTemplate;
 
 /**
  * @group Citizen
@@ -47,14 +48,14 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 		return new NavigationMenuTransformer( $specialPageFactory );
 	}
 
-	private function createSkinTemplateMock( string $skinName = 'citizen' ): SkinTemplate {
+	private function createSkinTemplateMock( string $skinName = 'citizen', array $query = [] ): SkinTemplate {
 		$user = $this->createMock( User::class );
-		$user->method( 'isRegistered' )->willReturn( true );
 		$user->method( 'isTemp' )->willReturn( false );
 
 		$sktemplate = $this->createMock( SkinTemplate::class );
 		$sktemplate->method( 'getSkinName' )->willReturn( $skinName );
 		$sktemplate->method( 'getUser' )->willReturn( $user );
+		$sktemplate->method( 'getRequest' )->willReturn( new FauxRequest( $query ) );
 		$sktemplate->method( 'msg' )->willReturnCallback(
 			fn ( string $key ): Message => $this->createConfiguredMock( Message::class, [ 'text' => $key ] )
 		);
@@ -66,17 +67,27 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 		$sktemplate = $this->createSkinTemplateMock();
 		$links = [
 			'views' => [
-				'view' => [ 'id' => 'ca-view' ],
-				'edit' => [ 'id' => 'ca-edit', 'class' => '' ],
-				'history' => [ 'id' => 'ca-history' ],
+				'formedit' => [ 'id' => 'ca-formedit' ],
 			],
 		];
 
 		$this->newTransformer()->transform( $sktemplate, $links );
 
-		$this->assertSame( 'eye', $links['views']['view']['icon'] );
-		$this->assertSame( 'edit', $links['views']['edit']['icon'] );
-		$this->assertSame( 'history', $links['views']['history']['icon'] );
+		$this->assertSame( 'tableAddRowBefore', $links['views']['formedit']['icon'] );
+	}
+
+	public function testViewsMenuDrawsTheIconsAlreadySet(): void {
+		$sktemplate = $this->createSkinTemplateMock();
+		$links = [
+			'views' => [
+				'edit' => [ 'id' => 'ca-edit', 'class' => '', 'icon' => 'wikiText' ],
+			],
+		];
+
+		$this->newTransformer()->transform( $sktemplate, $links );
+
+		$this->assertSame( 'wikiText', $links['views']['edit']['icon'] );
+		$this->assertStringContainsString( 'mw-ui-icon-wikiText', $links['views']['edit']['link-html'] );
 	}
 
 	public function testViewsMenuMergesVeAndSourceEdit(): void {
@@ -90,10 +101,6 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 
 		$this->newTransformer()->transform( $sktemplate, $links );
 
-		// When both exist, source edit should use wikiText icon
-		$this->assertSame( 'wikiText', $links['views']['edit']['icon'] );
-		$this->assertSame( 'edit', $links['views']['ve-edit']['icon'] );
-		// Both should have the merged CSS class
 		$this->assertStringContainsString( 'citizen-ve-edit-merged', $links['views']['ve-edit']['class'] );
 		$this->assertStringContainsString( 'citizen-ve-edit-merged', $links['views']['edit']['class'] );
 	}
@@ -108,8 +115,65 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 
 		$this->newTransformer()->transform( $sktemplate, $links );
 
-		// Without VE, source edit should keep the edit icon
-		$this->assertSame( 'edit', $links['views']['edit']['icon'] );
+		$this->assertStringNotContainsString( 'citizen-ve-edit-merged', $links['views']['edit']['class'] );
+	}
+
+	/**
+	 * @dataProvider provideIconOnlyTabs
+	 */
+	public function testShowsOnlyTheIconOfHistoryAndDiscussion( string $menu, string $key, bool $isIconOnly ): void {
+		$sktemplate = $this->createSkinTemplateMock();
+		$links = [ $menu => [ $key => [ 'text' => 'Tab', 'icon' => 'article' ] ] ];
+
+		$this->newTransformer()->transform( $sktemplate, $links );
+
+		$this->assertSame(
+			$isIconOnly,
+			in_array( 'citizen-page-actions__icon-tab', $links[$menu][$key]['link-class'] ?? [], true )
+		);
+	}
+
+	public static function provideIconOnlyTabs(): iterable {
+		yield 'history' => [ 'views', 'history', true ];
+		yield 'edit' => [ 'views', 'edit', false ];
+		yield 'view source' => [ 'views', 'viewsource', false ];
+		yield 'add topic' => [ 'views', 'addsection', false ];
+		yield 'talk page of an article' => [ 'associated-pages', 'talk', true ];
+		yield 'talk page in another namespace' => [ 'associated-pages', 'project_talk', true ];
+		yield 'article' => [ 'associated-pages', 'main', false ];
+		yield 'special page tab' => [ 'associated-pages', '0', false ];
+	}
+
+	/**
+	 * @dataProvider provideViewTabQueries
+	 */
+	public function testMarksTheViewTabWhereItLeadsToTheLatestRevision( array $query, bool $isMarked ): void {
+		$sktemplate = $this->createSkinTemplateMock( query: $query );
+		$links = [ 'views' => [ 'view' => [ 'class' => 'selected' ] ] ];
+
+		$this->newTransformer()->transform( $sktemplate, $links );
+
+		$this->assertSame(
+			$isMarked ? 'selected citizen-view-latest' : 'selected',
+			$links['views']['view']['class']
+		);
+	}
+
+	public static function provideViewTabQueries(): iterable {
+		yield 'the page itself' => [ [], false ];
+		yield 'old revision' => [ [ 'oldid' => '12' ], true ];
+		yield 'diff' => [ [ 'diff' => 'prev', 'oldid' => '12' ], true ];
+		yield 'diff with the previous revision' => [ [ 'diff' => '12' ], true ];
+		yield 'empty oldid' => [ [ 'oldid' => '' ], false ];
+	}
+
+	public function testHistoryWithoutAnIconKeepsItsLabel(): void {
+		$sktemplate = $this->createSkinTemplateMock();
+		$links = [ 'views' => [ 'history' => [ 'text' => 'History', 'icon' => '' ] ] ];
+
+		$this->newTransformer()->transform( $sktemplate, $links );
+
+		$this->assertArrayNotHasKey( 'link-class', $links['views']['history'] );
 	}
 
 	public function testTransformSkipsNonCitizenSkins(): void {
@@ -118,13 +182,13 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 		$sktemplate = $this->createSkinTemplateMock( 'vector' );
 		$links = [
 			'views' => [
-				'edit' => [ 'id' => 'ca-edit', 'class' => '' ],
+				'formedit' => [ 'id' => 'ca-formedit' ],
 			],
 		];
 
 		$data = $this->newTransformer()->transform( $sktemplate, $links );
 
-		$this->assertArrayNotHasKey( 'icon', $links['views']['edit'] );
+		$this->assertArrayNotHasKey( 'icon', $links['views']['formedit'] );
 		$this->assertNull( $data );
 	}
 
@@ -132,17 +196,15 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 		$sktemplate = $this->createSkinTemplateMock();
 		$links = [
 			'actions' => [
-				'delete' => [ 'id' => 'ca-delete' ],
-				'move' => [ 'id' => 'ca-move' ],
-				'protect' => [ 'id' => 'ca-protect' ],
+				'purge' => [ 'id' => 'ca-purge' ],
+				'dt-page-subscribe' => [ 'id' => 'ca-dt-page-subscribe' ],
 			],
 		];
 
 		$this->newTransformer()->transform( $sktemplate, $links );
 
-		$this->assertSame( 'trash', $links['actions']['delete']['icon'] );
-		$this->assertSame( 'move', $links['actions']['move']['icon'] );
-		$this->assertSame( 'lock', $links['actions']['protect']['icon'] );
+		$this->assertSame( 'reload', $links['actions']['purge']['icon'] );
+		$this->assertSame( 'bell', $links['actions']['dt-page-subscribe']['icon'] );
 	}
 
 	public function testAssociatedPagesMenuMapsTalkPageIcons(): void {
@@ -190,15 +252,13 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 	}
 
 	public function testAssociatedPagesMenuIconsManageWikiTabsByTarget(): void {
-		// Core keys these tabs by their position in the list ManageWiki returns
-		// and gives them no id, so the target is all there is to match on.
 		$sktemplate = $this->createSkinTemplateOnSpecialPage( 'ManageWiki' );
 		$links = [
 			'associated-pages' => [
-				'special-specialAssociatedNavigationLinks-link-0' => [
+				'special-specialAssociatedNavigationLinks-link-ManageWiki-core' => [
 					'href' => '/wiki/Special:ManageWiki/core',
 				],
-				'special-specialAssociatedNavigationLinks-link-3' => [
+				'special-specialAssociatedNavigationLinks-link-ManageWiki-permissions' => [
 					'href' => '/wiki/Special:ManageWiki/permissions',
 				],
 			],
@@ -208,21 +268,21 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 
 		$this->assertSame(
 			'configure',
-			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-0']['icon']
+			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-ManageWiki-core']['icon']
 		);
 		$this->assertSame(
 			'userRights',
-			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-3']['icon']
+			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-ManageWiki-permissions']['icon']
 		);
 	}
 
 	public function testAssociatedPagesMenuLeavesTabsAloneAwayFromManageWiki(): void {
-		// Watchlist, Contributions and AbuseFilter reuse the same ordinal keys,
-		// so the icons are gated on the page being viewed.
+		// Other special pages have tabs in this menu too, so the icons are
+		// gated on the page being viewed.
 		$sktemplate = $this->createSkinTemplateOnSpecialPage( 'Watchlist' );
 		$links = [
 			'associated-pages' => [
-				'special-specialAssociatedNavigationLinks-link-0' => [
+				'special-specialAssociatedNavigationLinks-link-ManageWiki-core' => [
 					'href' => '/wiki/Special:ManageWiki/core',
 				],
 			],
@@ -232,17 +292,13 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 
 		$this->assertArrayNotHasKey(
 			'icon',
-			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-0']
+			$links['associated-pages']['special-specialAssociatedNavigationLinks-link-ManageWiki-core']
 		);
 	}
 
-	private function createSkinTemplateWithUser(
-		bool $isRegistered,
-		bool $isTemp
-	): SkinTemplate {
+	private function createSkinTemplateForTempUser(): SkinTemplate {
 		$user = $this->createMock( User::class );
-		$user->method( 'isRegistered' )->willReturn( $isRegistered );
-		$user->method( 'isTemp' )->willReturn( $isTemp );
+		$user->method( 'isTemp' )->willReturn( true );
 
 		$sktemplate = $this->createMock( SkinTemplate::class );
 		$sktemplate->method( 'getSkinName' )->willReturn( 'citizen' );
@@ -251,126 +307,91 @@ class NavigationMenuTransformerTest extends MediaWikiUnitTestCase {
 		return $sktemplate;
 	}
 
-	public function testUserMenuRemovesUserpageForRegistered(): void {
-		$sktemplate = $this->createSkinTemplateWithUser( true, false );
+	public function testUserMenuMovesAccountLinksOutAndEndsWithLogoutForTemp(): void {
+		$sktemplate = $this->createSkinTemplateForTempUser();
 		$links = [
 			'user-menu' => [
-				'userpage' => [ 'id' => 'pt-userpage' ],
-				'preferences' => [ 'id' => 'pt-preferences' ],
-			],
-		];
-
-		$this->newTransformer()->transform( $sktemplate, $links );
-
-		$this->assertArrayNotHasKey( 'userpage', $links['user-menu'] );
-		$this->assertArrayHasKey( 'preferences', $links['user-menu'] );
-	}
-
-	public function testUserMenuRemovesTmpuserpageAndUserpageForTemp(): void {
-		$sktemplate = $this->createSkinTemplateWithUser( true, true );
-		$links = [
-			'user-menu' => [
-				'tmpuserpage' => [ 'id' => 'pt-tmpuserpage' ],
-				'userpage' => [ 'id' => 'pt-userpage' ],
-				'mytalk' => [ 'id' => 'pt-mytalk' ],
-			],
-		];
-
-		$this->newTransformer()->transform( $sktemplate, $links );
-
-		$this->assertArrayNotHasKey( 'tmpuserpage', $links['user-menu'] );
-		$this->assertArrayNotHasKey( 'userpage', $links['user-menu'] );
-		$this->assertArrayHasKey( 'mytalk', $links['user-menu'] );
-	}
-
-	public function testUserMenuMovesAccountLinksBeforeLogoutForTemp(): void {
-		$sktemplate = $this->createSkinTemplateWithUser( true, true );
-		$links = [
-			'user-menu' => [
-				'userpage' => [ 'id' => 'pt-userpage' ],
+				'logout' => [ 'id' => 'pt-logout' ],
 				'createaccount' => [ 'id' => 'pt-createaccount' ],
 				'login' => [ 'id' => 'pt-login' ],
 				'mytalk' => [ 'id' => 'pt-mytalk' ],
 				'mycontris' => [ 'id' => 'pt-mycontris' ],
-				'logout' => [ 'id' => 'pt-logout' ],
 			],
 		];
 
 		$this->newTransformer()->transform( $sktemplate, $links );
 
+		$this->assertSame( [ 'mytalk', 'mycontris', 'logout' ], array_keys( $links['user-menu'] ) );
 		$this->assertSame(
-			[ 'mytalk', 'mycontris', 'createaccount', 'login', 'logout' ],
-			array_keys( $links['user-menu'] )
+			[ 'login', 'createaccount' ],
+			array_keys( $links[NavigationMenuTransformer::ACCOUNT_MENU] )
 		);
 	}
 
 	public function testUserMenuRemovesAnonuserpageForAnon(): void {
-		$sktemplate = $this->createSkinTemplateWithUser( false, false );
+		$sktemplate = $this->createSkinTemplateMock();
 		$links = [
 			'user-menu' => [
 				'anonuserpage' => [ 'id' => 'pt-anonuserpage' ],
-				'login' => [ 'id' => 'pt-login' ],
+				'anontalk' => [ 'id' => 'pt-anontalk' ],
 			],
 		];
 
 		$this->newTransformer()->transform( $sktemplate, $links );
 
 		$this->assertArrayNotHasKey( 'anonuserpage', $links['user-menu'] );
-		$this->assertArrayHasKey( 'login', $links['user-menu'] );
+		$this->assertArrayHasKey( 'anontalk', $links['user-menu'] );
 	}
 
-	public function testViewsMenuAddsCdxButtonClasses(): void {
+	public function testUserMenuMovesAccountLinksOutLoginFirstForAnon(): void {
 		$sktemplate = $this->createSkinTemplateMock();
 		$links = [
-			'views' => [
-				'view' => [ 'id' => 'ca-view' ],
-				'history' => [ 'id' => 'ca-history' ],
+			'user-menu' => [
+				'anontalk' => [ 'text' => 'Talk', 'href' => '/wiki/Special:MyTalk' ],
+				'createaccount' => [ 'text' => 'Create account', 'href' => '/wiki/Special:CreateAccount' ],
+				'login' => [ 'text' => 'Log in', 'href' => '/wiki/Special:UserLogin', 'icon' => 'logIn' ],
 			],
 		];
 
 		$this->newTransformer()->transform( $sktemplate, $links );
 
-		$expectedClasses = [
-			'citizen-cdx-button--size-large',
-			'cdx-button',
-			'cdx-button--fake-button',
-			'cdx-button--fake-button--enabled',
-			'cdx-button--weight-quiet',
-		];
-		foreach ( $expectedClasses as $class ) {
-			$this->assertContains( $class, $links['views']['view']['link-class'] );
-			$this->assertContains( $class, $links['views']['history']['link-class'] );
-		}
+		$this->assertSame( [ 'anontalk' ], array_keys( $links['user-menu'] ) );
+		$account = $links[NavigationMenuTransformer::ACCOUNT_MENU];
+		$this->assertSame( [ 'login', 'createaccount' ], array_keys( $account ) );
+		// In core's personal tools format, as the user menu's own links are
+		$this->assertSame( 'pt-login', $account['login']['id'] );
+		$this->assertSame( 'pt-login', $account['login']['links'][0]['single-id'] );
+		$this->assertSame( '/wiki/Special:UserLogin', $account['login']['links'][0]['href'] );
+		$this->assertStringContainsString( 'mw-ui-icon-logIn', $account['login']['links'][0]['link-html'] );
 	}
 
-	public function testViewsMenuPromotesEditButtonsToProgressive(): void {
+	public function testUserMenuMovesPrivateWikiLoginOut(): void {
 		$sktemplate = $this->createSkinTemplateMock();
 		$links = [
-			'views' => [
-				'edit' => [ 'id' => 'ca-edit', 'class' => '' ],
+			'user-menu' => [
+				'login-private' => [ 'text' => 'Log in', 'href' => '/wiki/Special:UserLogin' ],
 			],
 		];
 
 		$this->newTransformer()->transform( $sktemplate, $links );
 
-		$linkClass = $links['views']['edit']['link-class'];
-		$this->assertContains( 'cdx-button--weight-primary', $linkClass );
-		$this->assertContains( 'cdx-button--action-progressive', $linkClass );
-		$this->assertNotContains( 'cdx-button--weight-quiet', $linkClass );
+		$this->assertSame( [], $links['user-menu'] );
+		$this->assertSame( [ 'login-private' ], array_keys( $links[NavigationMenuTransformer::ACCOUNT_MENU] ) );
 	}
 
-	public function testAssociatedPagesMenuAddsCdxButtonClasses(): void {
+	public function testUserMenuAddsNoAccountMenuForRegistered(): void {
 		$sktemplate = $this->createSkinTemplateMock();
 		$links = [
-			'associated-pages' => [
-				'main' => [ 'id' => 'ca-nstab-main' ],
+			'user-menu' => [
+				'mytalk' => [ 'id' => 'pt-mytalk' ],
+				'logout' => [ 'id' => 'pt-logout' ],
 			],
 		];
 
 		$this->newTransformer()->transform( $sktemplate, $links );
 
-		$this->assertContains( 'cdx-button', $links['associated-pages']['main']['link-class'] );
-		$this->assertContains( 'citizen-cdx-button--size-large', $links['associated-pages']['main']['link-class'] );
+		$this->assertArrayNotHasKey( NavigationMenuTransformer::ACCOUNT_MENU, $links );
+		$this->assertSame( [ 'mytalk', 'logout' ], array_keys( $links['user-menu'] ) );
 	}
 
 	public function testNotificationsMenuReturnsMergedDataAndDropsPortlet(): void {

@@ -1,85 +1,55 @@
 /*
- * Citizen - SRF Eventcalendar
- * https://starcitizen.tools
+ * Citizen
+ *
+ * SkinStyles for Extension:SemanticResultFormats
+ * Module: ext.srf.eventcalendar
+ * Version: master (eb9e0d7)
+ *
+ * Date: 2026-12-30
 */
 
-@import '../../../../resources/variables.less';
+// jQuery UI icons are dark images
+.fc-icon-wrap .ui-icon {
+	filter: var( --filter-invert );
+}
 
-.skin-theme-clientpref-night {
-	.srf-ui-legendList,
-	.srf-ui-legendList-sel {
-		color: var( --color-base );
-	}
+.srf-ui-legendList {
+	color: var( --color-base );
+}
 
-	.srf-ui-legendList.basic {
-		background-color: var( --color-surface-0 );
-		border: var( --border-width-base ) solid @dark-bg-20;
-	}
+.srf-ui-legendList.basic {
+	background-color: var( --color-surface-0 );
+	border: var( --border-width-base ) solid var( --border-color-base );
+}
 
-	.srf-ui-legendList.top.basic {
-		background-image: linear-gradient( to top, var( --color-surface-0 ), @dark-bg-10 );
-	}
+.srf-ui-legendList.top.basic {
+	background-image: linear-gradient( to top, var( --color-surface-0 ), var( --color-surface-1 ) );
+}
 
-	.srf-ui-legendList.bottom.basic {
-		background-image: linear-gradient( to bottom, var( --color-surface-0 ), @dark-bg-10 );
-	}
+.srf-ui-legendList.bottom.basic {
+	background-image: linear-gradient( to bottom, var( --color-surface-0 ), var( --color-surface-1 ) );
+}
 
-	.srf-ui-legend-square {
-		background: var( --color-surface-0 );
-	}
+.srf-calendarpane fieldset {
+	border: var( --border-width-base ) solid var( --border-color-base );
+}
 
-	.srf-ui-square {
-		border: 3px solid var( --color-progressive );
-	}
+.srf-calendarpane .reset-link {
+	color: var( --color-progressive );
+	background-color: var( --color-surface-0 );
+}
 
-	.srf-ui-circle {
-		background: var( --color-destructive );
-	}
+.srf-calendarpane .mini-calendar .options input,
+.srf-calendarpane select {
+	border: var( --border-width-base ) solid var( --border-color-interactive );
+	box-shadow: none;
+}
 
-	.srf-calendarpane fieldset {
-		border: var( --border-width-base ) solid @dark-bg-20;
-	}
+.srf-calendarpane input[ readonly='readonly' ] {
+	background-color: var( --color-surface-2 );
+}
 
-	.srf-calendarpane .section-header {
-		color: var( --color-emphasized );
-	}
-
-	.srf-calendarpane .ui-sortable-placeholder {
-		border: 1px dotted var( --color-surface-0 );
-	}
-
-	.srf-calendarpane .reset-link {
-		color: var( --color-progressive );
-		background-color: var( --color-surface-0 );
-	}
-
-	.srf-calendarpane .mini-calendar {
-		background-color: var( --color-surface-0 );
-	}
-
-	.srf-calendarpane .mini-calendar .options input {
-		border: var( --border-width-base ) solid @dark-bg-30;
-		-webkit-box-shadow: 0 1px 3px rgba( 0, 0, 0, 0.1 ) inset, 0 1px 0 rgba( 0, 0, 0, 0.2 );
-		-moz-box-shadow: 0 1px 3px rgba( 0, 0, 0, 0.1 ) inset, 0 1px 0 rgba( 0, 0, 0, 0.2 );
-		box-shadow: 0 1px 3px rgba( 0, 0, 0, 0.1 ) inset, 0 1px 0 rgba( 0, 0, 0, 0.2 );
-	}
-
-	.srf-calendarpane select {
-		border: var( --border-width-base ) solid @dark-bg-30;
-		-webkit-box-shadow: 0 1px 3px rgba( 0, 0, 0, 0.1 ) inset, 0 1px 0 rgba( 0, 0, 0, 0.2 );
-		-moz-box-shadow: 0 1px 3px rgba( 0, 0, 0, 0.1 ) inset, 0 1px 0 rgba( 0, 0, 0, 0.2 );
-		box-shadow: 0 1px 3px rgba( 0, 0, 0, 0.1 ) inset, 0 1px 0 rgba( 0, 0, 0, 0.2 );
-	}
-
-	.srf-calendarpane input[ readonly='readonly' ] {
-		background-color: @dark-bg-20;
-	}
-
-	.srf-calendarpane .legend fieldset {
-		background-color: var( --color-surface-0 );
-	}
-
-	.srf-calendarpane .parameters fieldset {
-		background-color: var( --color-surface-0 );
-	}
+.srf-calendarpane .mini-calendar,
+.srf-calendarpane .parameters fieldset {
+	background-color: var( --color-surface-0 );
 }

@@ -23,7 +23,7 @@
 }
 
 // Main page-specific styles
-.page-Main_Page.action-view {
+.citizen-is-mainpage {
 	// Disable sticky header
 	#citizen-page-header-sticky-sentinel {
 		display: none;
@@ -72,5 +72,6 @@
 	h5,
 	h6 {
 		flex-grow: 1;
+		min-width: 0; // Lets a long word wrap instead of widening the row
 	}
 }

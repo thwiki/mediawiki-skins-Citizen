@@ -10,30 +10,30 @@
 	 * @return {string|null} 头像 URL；匿名或缺少配置时返回 null
 	 */
 	function getAvatarUrl() {
-		var config = mw.config.get( 'wgAvatarConfig' );
+		const config = mw.config.get( 'wgAvatarConfig' );
 		if ( !config || !config.Avatar ) {
 			return null;
 		}
 
-		var userId = mw.user.getId();
+		let userId = mw.user.getId();
 		if ( !userId ) {
 			userId = 'default';
 		}
 
 		return config.Avatar
-			.replace( /\$\{userid\}/g, userId )
+			.replace( /\$\{userid\}/g, userId );
 	}
 
 	function init() {
-		var icon = document.querySelector( '.citizen-userMenu .citizen-ui-icon' );
+		const icon = document.querySelector( '.citizen-userMenu .citizen-ui-icon' );
 		if ( !icon ) {
 			return;
 		}
-		var url = getAvatarUrl();
+		const url = getAvatarUrl();
 		if ( !url ) {
 			return;
 		}
-		var img = document.createElement( 'img' );
+		const img = document.createElement( 'img' );
 		img.className = 'thb-useravatar';
 		img.src = url;
 		img.alt = '';

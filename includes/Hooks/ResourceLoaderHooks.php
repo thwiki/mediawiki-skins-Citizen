@@ -9,6 +9,7 @@ use MediaWiki\MainConfigNames;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Registration\ExtensionRegistry;
 use MediaWiki\ResourceLoader as RL;
+use MediaWiki\Skins\Citizen\OnWikiIconResolver;
 use MediaWiki\Skins\Citizen\OnWikiJsonReader;
 use MediaWiki\Skins\Citizen\PreferencesConfigProvider;
 use MediaWiki\Skins\Citizen\ShareConfigProvider;
@@ -33,26 +34,6 @@ class ResourceLoaderHooks {
 			'wgCitizenOverflowInheritedClasses' => $config->get( 'CitizenOverflowInheritedClasses' ),
 			'wgCitizenOverflowNowrapClasses' => $config->get( 'CitizenOverflowNowrapClasses' ),
 			'wgCitizenShareMode' => $config->get( 'CitizenShareMode' ),
-		];
-	}
-
-	/**
-	 * Passes config variables to skins.citizen.preferences ResourceLoader module.
-	 *
-	 * citizen-v4-remove — this callback only ships the deprecated
-	 * $wgCitizenThemeDefault; delete it and skin.json's config.json
-	 * virtual file entry at the 4.0 flip.
-	 *
-	 * @param RL\Context $context
-	 * @param Config $config
-	 * @return array
-	 */
-	public static function getCitizenPreferencesResourceLoaderConfig(
-		RL\Context $context,
-		Config $config
-	) {
-		return [
-			'wgCitizenThemeDefault' => $config->get( 'CitizenThemeDefault' ),
 		];
 	}
 
@@ -82,18 +63,14 @@ class ResourceLoaderHooks {
 	}
 
 	/**
-	 * Namespaces where RelatedArticles shows related pages. Its REL1_43 branch
-	 * has no setting for this and covers only the main namespace. Later
-	 * branches resolve a false setting to $wgContentNamespaces on registration,
-	 * so the setting is always a list.
+	 * Namespaces where RelatedArticles shows related pages. RelatedArticles
+	 * resolves a false setting to $wgContentNamespaces on registration, so the
+	 * setting is always a list.
 	 *
 	 * @param Config $config
 	 * @return int[]
 	 */
 	private static function getRelatedArticlesAllowedNamespaces( Config $config ): array {
-		if ( !$config->has( 'RelatedArticlesFooterAllowedNamespaces' ) ) {
-			return [ NS_MAIN ];
-		}
 		return array_values( array_map(
 			'intval',
 			(array)$config->get( 'RelatedArticlesFooterAllowedNamespaces' )
@@ -155,7 +132,13 @@ class ResourceLoaderHooks {
 				$mwServices->getRevisionLookup(),
 				$mwServices->getTitleFactory()
 			),
-			$mwServices->getUrlUtils()
+			$mwServices->getUrlUtils(),
+			new OnWikiIconResolver(
+				$mwServices->getTitleFactory(),
+				$config,
+				$context->getLanguage(),
+				$context->getDirection()
+			)
 		);
 
 		$extensionRegistry = ExtensionRegistry::getInstance();

@@ -1,0 +1,23 @@
+.tokens-misc() {
+	// Spelled out rather than an alias of --border-color-progressive--focus, so
+	// that scripts/codex-audit.mjs can compare it with Codex
+	--outline-color-progressive--focus: light-dark( var( --color-primary-700 ), var( --color-primary-500 ) );
+
+	// Exposes the active color-scheme to style queries, which can't read
+	// color-scheme itself: #000 when dark, #fff when light. Only works as a
+	// registered color (tokens.less), which resolves light-dark().
+	--citizen-color-scheme: light-dark( #fff, #000 );
+
+	// Dark themes change --mix-blend-mode-blend and --filter-invert in
+	// dark-overrides.less
+	--mix-blend-mode-base: normal;
+	--mix-blend-mode-blend: multiply;
+
+	--accent-color-base: var( --color-progressive );
+
+	--filter-invert-icon: 0;
+	--filter-invert-primary-button-icon: 1;
+	--filter-invert: none;
+	--backdrop-filter-blur: blur( 2px );
+	--backdrop-filter-frosted-glass: ~'blur( 8px ) saturate( 140% )';
+}

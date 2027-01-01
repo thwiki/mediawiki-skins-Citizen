@@ -1,34 +1,83 @@
-// The list reset below is keyed on the class rather than `ul`, so it stays inert against HTML
-// cached before this block became a list.
+// The site statistics in the site column's foot: one stat, normally the article
+// count, as quiet text that opens a list of them all.
 .citizen-siteStats {
 	--size-icon: 0.875rem;
-	display: flex;
-	gap: var( --space-md );
-	padding: 0;
-	margin: 0;
-	white-space: nowrap;
-	list-style: none;
-	.mixin-citizen-font-styles( 'overline' );
+	color: var( --color-subtle );
+	.mixin-citizen-font-styles( 'small' );
 
+	&__button {
+		display: flex;
+		gap: var( --space-xxs );
+		align-items: center;
+		padding: var( --space-xxs ) var( --space-xs );
+		font: inherit;
+		font-variant-numeric: tabular-nums;
+		color: inherit;
+		white-space: nowrap;
+		cursor: pointer;
+		background: none;
+		border-radius: var( --border-radius-base );
+		transition: var( --transition-hover );
+		transition-property: color, background-color;
+
+		// Only where hovering is real: a tap leaves :hover behind
+		@media ( hover: hover ) {
+			&:hover {
+				color: var( --color-base );
+				background-color: var( --background-color-button-quiet--hover );
+			}
+		}
+
+		&:active {
+			background-color: var( --background-color-button-quiet--active );
+		}
+	}
+
+	&:has( :popover-open ) &__button {
+		color: var( --color-emphasized );
+		background-color: var( --background-color-button-quiet--active );
+	}
+
+	// Rises from the foot's top edge, over the menu, as wide as the column
+	// allows. In the top layer, so placed against the window like the column.
+	&__list[ popover ] {
+		inset-block: auto var( --site-column-block-end );
+		inset-inline: var( --site-column-inline-start ) var( --site-column-inline-end );
+		width: ~'calc( var( --width-site-column ) - var( --border-width-base ) - var( --space-xs ) * 2 )';
+		padding: var( --space-xs ) 0;
+		margin: 0 var( --space-xs ) ~'calc( var( --height-site-column-footer ) - var( --space-xxs ) )';
+		color: inherit;
+		list-style: none;
+		border: var( --border-width-base ) solid var( --border-color-base );
+		border-radius: var( --border-radius-medium );
+		box-shadow: var( --box-shadow-large );
+		.mixin-citizen-frosted-glass;
+
+		// The column is a card here, as tall as its menu, so the list is placed
+		// at its button, by popoverCards.js where a browser cannot anchor it. It
+		// goes over the menu where there is no room below.
+		@media ( max-width: @max-width-breakpoint-mobile ) {
+			inset: var( --citizen-popover-top, 0 ) ~'calc( var( --space-xs ) * 2 )' auto;
+			justify-self: stretch; // Anchored, it would only be as wide as its content
+			width: auto;
+			margin: var( --space-xxs ) 0;
+			position-area: bottom span-all;
+			position-try-fallbacks: flip-block;
+		}
+	}
+
+	// Each row reads as a phrase, the count then its label, like the button
 	&__item {
 		display: flex;
 		gap: var( --space-xs );
 		align-items: center;
+		min-height: 2rem;
+		padding: 0 var( --space-md );
+		margin: 0;
 	}
 
-	&__label {
-		.mixin-citizen-screen-reader-only;
-	}
-
-	.citizen-ui-icon {
-		width: 0.875rem;
-		height: 0.875rem;
-	}
-}
-
-// Can't display all in one line so let's hide file
-@media ( max-width: 480px ) {
-	#citizen-siteStats__item--images {
-		display: none;
+	&__value {
+		font-weight: var( --font-weight-semi-bold );
+		color: var( --color-emphasized );
 	}
 }

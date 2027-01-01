@@ -112,8 +112,7 @@ function renderTocDom( data ) {
 function createMockMatchMedia( matches = false ) {
 	return vi.fn( () => ( {
 		matches,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn()
+		addEventListener: vi.fn()
 	} ) );
 }
 
@@ -129,8 +128,6 @@ function createToc( container, overrides = {} ) {
 		container,
 		onHeadingClick: vi.fn(),
 		onHashChange: vi.fn(),
-		onToggleClick: vi.fn(),
-		onTogglePinned: vi.fn(),
 		window: {
 			addEventListener: vi.fn(),
 			removeEventListener: vi.fn(),
@@ -141,6 +138,7 @@ function createToc( container, overrides = {} ) {
 		},
 		document,
 		mw: {
+			msg: ( key ) => key,
 			util: {
 				getTargetFromFragment: vi.fn( () => null ),
 				debounce: ( fn ) => fn
@@ -232,6 +230,19 @@ describe( 'TableOfContents', () => {
 			const toggle = section.querySelector( '.citizen-toc-toggle' );
 			expect( section.classList.contains( 'citizen-toc-list-item--expanded' ) ).toBe( false );
 			expect( toggle.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+		} );
+
+		it( 'should say in the title of the toggle what a press does', () => {
+			const { container } = renderTocDom();
+			const toc = createToc( container );
+			const toggle = document.querySelector( '#toc-section2 .citizen-toc-toggle' );
+
+			toc.expandSection( 'toc-section2' );
+			const whenExpanded = toggle.title;
+			toc.collapseSections( [ 'toc-section2' ] );
+
+			expect( whenExpanded ).toBe( 'collapsible-collapse' );
+			expect( toggle.title ).toBe( 'collapsible-expand' );
 		} );
 
 		it( 'should not duplicate entries when expanding the same section twice', () => {
@@ -606,6 +617,7 @@ describe( 'TableOfContents', () => {
 			const listItem = document.getElementById( 'toc-section2' );
 
 			const mw = {
+				msg: ( key ) => key,
 				util: {
 					getTargetFromFragment: vi.fn( () => listItem ),
 					debounce: ( fn ) => fn
@@ -634,6 +646,7 @@ describe( 'TableOfContents', () => {
 			const onHashChange = vi.fn();
 
 			const mw = {
+				msg: ( key ) => key,
 				util: {
 					getTargetFromFragment: vi.fn( () => null ),
 					debounce: ( fn ) => fn
@@ -653,33 +666,6 @@ describe( 'TableOfContents', () => {
 			toc.handleHashChange();
 
 			expect( onHashChange ).not.toHaveBeenCalled();
-		} );
-	} );
-
-	describe( 'unmount', () => {
-		it( 'should remove hashchange and resize event listeners from window', () => {
-			const { container } = renderTocDom();
-			const win = {
-				addEventListener: vi.fn(),
-				removeEventListener: vi.fn(),
-				location: { hash: '' },
-				matchMedia: createMockMatchMedia(),
-				innerHeight: 800,
-				requestAnimationFrame: ( cb ) => cb()
-			};
-
-			const toc = createToc( container, { window: win } );
-
-			toc.unmount();
-
-			expect( win.removeEventListener ).toHaveBeenCalledWith(
-				'hashchange',
-				expect.any( Function )
-			);
-			expect( win.removeEventListener ).toHaveBeenCalledWith(
-				'resize',
-				expect.any( Function )
-			);
 		} );
 	} );
 } );

@@ -3,7 +3,9 @@
  *
  * SkinStyles for Extension:MultimediaViewer
  * Module: mmv
- * Version: REL1_43
+ * Version: REL1_47 b6dc4e7
+ *
+ * Date: 2026-12-26
 */
 
 @import '../../../resources/variables.less';
@@ -44,20 +46,6 @@
 		transition-timing-function: var( --transition-timing-function-ease );
 		transition-duration: var( --transition-duration-medium );
 		transition-property: min-height, margin, padding, border;
-	}
-
-	&-progress {
-		top: -2px;
-		right: ~'calc( var( --space-md ) * -1 )';
-		left: ~'calc( var( --space-md ) * -1 )';
-		width: auto;
-		height: 2px;
-		background-color: transparent;
-
-		&-percent {
-			height: 2px;
-			background: var( --color-progressive );
-		}
 	}
 
 	&-title-contain {
@@ -145,11 +133,6 @@
 		}
 	}
 
-	&-author::before,
-	&-image-links li::before {
-		background-color: currentcolor !important;
-	}
-
 	&-image-desc {
 		padding: 0;
 		font-size: var( --font-size-small );
@@ -171,37 +154,6 @@
 				pointer-events: none;
 			}
 		}
-
-		&.error {
-			display: grid;
-			place-content: center;
-			background-color: inherit;
-		}
-
-		.error-box {
-			--mmv-error-icon-size: 80px;
-			position: relative;
-			inset: unset;
-			padding: ~'calc( var( --mmv-error-icon-size ) + var( --space-xxl ) )' 0 0 0;
-			margin: var( --space-md ) 4.5rem;
-			line-height: var( --line-height-small );
-			overflow-wrap: break-word;
-			background-size: var( --mmv-error-icon-size );
-
-			.mw-mmv-error {
-				&-text {
-					font-size: var( --font-size-xxx-large );
-					font-weight: var( --font-weight-semi-bold );
-					color: ~'hsl( var( --color-progressive-hsl__h ), 35%, 65% )';
-				}
-
-				&-description {
-					margin-top: var( --space-md );
-					font-size: var( --font-size-small );
-					color: ~'hsl( var( --color-progressive-hsl__h ), 35%, 65% )';
-				}
-			}
-		}
 	}
 
 	&-dialog {
@@ -211,6 +163,11 @@
 		background-color: var( --color-surface-1 );
 		border: var( --border-base );
 		border-radius: var( --border-radius-base );
+
+		// The download dialog sets this again in a module that loads later
+		&.mw-mmv-dialog .mw-mmv-dialog-down-arrow {
+			background-color: var( --color-surface-1 );
+		}
 
 		// MMV assumes a fixed 450px dialog, so its flex rows squeeze the
 		// buttons once the dialog is narrowed.
@@ -232,38 +189,7 @@
 	color-scheme: dark;
 }
 
-// citizen-v4-remove — legacy tokens resolve to plain values at :root, so
-// color-scheme cannot flip them. Pin dark values on these subtrees instead.
-:root:not( .citizen-v4 ) {
-	.mw-mmv-button,
-	.mw-mmv-post-image:not( .mw-mmv-untruncated ) {
-		--color-base: ~'hsl( var( --color-progressive-hsl__h ), 45%, 80% )';
-		--color-emphasized: ~'hsl( var( --color-progressive-hsl__h ), 80%, 95% )';
-		--color-subtle: ~'hsl( var( --color-progressive-hsl__h ), 35%, 65% )';
-		--color-progressive: ~'hsl( var( --color-progressive-hsl__h ), 70%, 71% )';
-		--color-link: var( --color-progressive );
-		--color-link--hover: ~'hsl( var( --color-progressive-hsl__h ), 82%, 80% )';
-		--color-link--active: ~'hsl( var( --color-progressive-hsl__h ), 84%, 86% )';
-		--color-visited: var( --color-link );
-		--color-visited--hover: var( --color-link--hover );
-		--color-visited--active: var( --color-link--active );
-		--color-destructive: hsl( 349, 88%, 72% );
-		--color-destructive--hover: hsl( 351, 82%, 81% );
-		--color-destructive--active: hsl( 353, 74%, 88% );
-		--color-destructive--visited: var( --color-destructive );
-		--color-destructive--visited--hover: var( --color-destructive--hover );
-		--color-destructive--visited--active: var( --color-destructive--active );
-		--outline-color-progressive--focus: var( --color-progressive );
-		--border-color-progressive--focus: var( --color-progressive );
-		--box-shadow-color-progressive--focus: var( --color-progressive );
-		--border-color-interactive: rgba( 255, 255, 255, 0.11 );
-		--background-color-button-quiet--hover: rgba( 255, 255, 255, 0.04 );
-		--background-color-button-quiet--active: rgba( 255, 255, 255, 0.08 );
-	}
-}
-
 .mw-mmv-post-image:not( .mw-mmv-untruncated ) {
-	color: var( --color-base );
 	background-color: transparent;
 	border-color: transparent;
 	-webkit-backdrop-filter: none;
@@ -280,8 +206,6 @@
 		}
 
 		&-stripe-button.mw-mmv-description-page-button {
-			margin: 0;
-
 			&.cdx-button.cdx-button--fake-button--enabled.cdx-button--weight-primary.cdx-button--action-progressive {
 				background-color: transparent;
 				border-color: var( --border-color-interactive );
@@ -294,11 +218,6 @@
 					background-color: var( --background-color-button-quiet--active );
 				}
 			}
-		}
-
-		&-credit,
-		&-image-links {
-			color: var( --color-subtle );
 		}
 
 		&-image-links li.mw-mmv-license-li {
@@ -325,7 +244,6 @@
 
 			&-desc-column {
 				max-width: var( --width-layout );
-				transform: none;
 			}
 
 			&-links-column {

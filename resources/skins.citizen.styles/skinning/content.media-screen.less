@@ -2,7 +2,7 @@
  * Citizen
  *
  * Module: mediawiki.skinning.content.media-screen
- * Version: REL1_43
+ * Version: REL1_47
  */
 
 figure[ typeof~='mw:File' ],
@@ -13,27 +13,25 @@ figure[ typeof~='mw:File/Frame' ] {
 		display: inline-block;
 		overflow: hidden;
 
-		.mw-file-element,
-		source {
+		.mw-file-element {
 			contain: strict;
-			filter: var( --filter-image-brightness );
 			transition: var( --transition-hover );
 			transition-property: transform;
-
-			// Prevent constraining image width in tables
-			table & {
-				max-width: none;
-			}
 		}
 
 		// Add affordance to replace magnify icon
 		&:hover:not( .lazy ):not( .new ) {
-			.mw-file-element,
-			source {
+			.mw-file-element {
 				transform: var( --transform-image-hover );
 			}
 		}
 	}
+}
+
+// An element has only one filter, so this has to stay less specific than the
+// `.skin-invert-image img` rule in common/features.less.
+:where( figure > .mw-file-description ) .mw-file-element {
+	filter: var( --filter-image-brightness );
 }
 
 figure[ typeof~='mw:File/Thumb' ],
@@ -48,35 +46,43 @@ figure[ typeof~='mw:File/Frame' ] {
 	> a:first-child:not( .mw-file-description ) {
 		&:hover {
 			color: var( --color-inverted-primary );
-			background-color: var( --color-progressive--hover );
+			background-color: var( --background-color-progressive--hover );
 		}
 
 		&:active {
 			color: var( --color-inverted-primary );
-			background-color: var( --color-progressive--active );
+			background-color: var( --background-color-progressive--active );
 		}
 
 		&.new {
+			display: block;
 			padding: var( --space-sm );
 			border: var( --border-width-base ) solid var( --border-color-interactive );
 			border-style: dashed;
 
 			&:hover {
-				background-color: var( --color-destructive--hover );
+				background-color: var( --background-color-destructive--hover );
 			}
 
 			&:active {
-				background-color: var( --color-destructive--active );
+				background-color: var( --background-color-destructive--active );
 			}
 		}
 	}
 }
 
+// Only block images, as inline images have no `figure`. In a table, a
+// percentage width would let the column collapse the image to nothing.
 body.skin--responsive .mw-parser-output {
+	figure img.mw-file-element {
+		max-width: 100%;
+		height: auto;
+	}
+
+	table figure,
 	.noresize figure,
 	figure.noresize {
-		img.mw-file-element,
-		source {
+		img.mw-file-element {
 			max-width: none;
 		}
 	}

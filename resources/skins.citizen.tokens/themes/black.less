@@ -1,0 +1,24 @@
+// An example of the theme contract in docs/src/customization/theming.md
+
+@import ( reference ) '../dark-overrides.less';
+
+.tokens-theme-black() {
+	// Bare class, so that it also applies to a theme preview
+	.skin-theme-clientpref-black {
+		color-scheme: dark;
+		.tokens-dark-overrides();
+
+		// The lightness of primitives-citizen.less without the tint, down to pure black
+		--color-neutral-50: oklch( 98% 0 0 );
+		--color-neutral-100: oklch( 94% 0 0 );
+		--color-neutral-200: oklch( 90% 0 0 );
+		--color-neutral-300: oklch( 84% 0 0 );
+		--color-neutral-400: oklch( 73% 0 0 );
+		--color-neutral-500: oklch( 51% 0 0 );
+		--color-neutral-600: oklch( 39% 0 0 );
+		--color-neutral-700: oklch( 30% 0 0 );
+		--color-neutral-800: oklch( 22% 0 0 );
+		--color-neutral-900: oklch( 17% 0 0 );
+		--color-neutral-1000: oklch( 0% 0 0 );
+	}
+}

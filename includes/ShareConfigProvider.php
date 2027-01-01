@@ -13,9 +13,13 @@ class ShareConfigProvider {
 
 	private const PAGE_NAME = 'Citizen-share-services.json';
 
+	/** The fields the share panel reads from a service, besides its icon. */
+	private const SERVICE_FIELDS = [ 'name', 'label', 'url', 'color', 'open_in_modal' ];
+
 	public function __construct(
 		private readonly OnWikiJsonReader $reader,
-		private readonly UrlUtils $urlUtils
+		private readonly UrlUtils $urlUtils,
+		private readonly OnWikiIconResolver $iconResolver
 	) {
 	}
 
@@ -56,6 +60,9 @@ class ShareConfigProvider {
 	 * `url` is rendered into `data-url` and passed to `window.open`, so a `javascript:`
 	 * URL would execute — defer to `$wgUrlProtocols` for the allow-list.
 	 *
+	 * Each kept entry carries only the fields the panel reads, with its
+	 * `icon` or `file` resolved into `iconImage`, the CSS image its tile masks.
+	 *
 	 * @param array $services
 	 * @return array<int, array<string, mixed>>
 	 */
@@ -82,7 +89,13 @@ class ShareConfigProvider {
 		if ( !is_string( $url ) || !$this->hasAllowedProtocol( $url ) ) {
 			return null;
 		}
-		return $service;
+
+		$sanitized = array_intersect_key( $service, array_flip( self::SERVICE_FIELDS ) );
+		$iconImage = $this->iconResolver->resolve( $service );
+		if ( $iconImage !== null ) {
+			$sanitized['iconImage'] = $iconImage;
+		}
+		return $sanitized;
 	}
 
 	private function hasAllowedProtocol( string $url ): bool {

@@ -18,11 +18,11 @@ Unlike the other standard MediaWiki skins, Citizen has a lot more to offer:
     <LinkCard title="Command palette" href="../features/command-palette">
         Citizen's search is an upgrade, with a better search experience and support for custom commands.
     </LinkCard>
-    <LinkCard title="Theme modes" href="../customization/theming#theme-modes">
-        Users are able to personalise the wiki by choosing between light, dark, or even darker mode.
+    <LinkCard title="Themes" href="../customization/theming#themes">
+        Users are able to personalise the wiki by choosing between light, dark, or even darker themes.
     </LinkCard>
     <LinkCard title="Cohesive extension styles" href="../config/extensions">
-        With tons of the skin's supported extensions, it has been made to blend with the skin's UI.
+        Many extensions are styled to blend in with the skin's UI.
     </LinkCard>
     <LinkCard title="Extensible preferences" href="../features/preferences">
         Let users personalize their experience, and let gadgets add their own options.

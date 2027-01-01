@@ -47,7 +47,7 @@ The shortest path is to reference the same CSS custom properties Citizen uses fo
 
 | Property | Default | Performance mode |
 | :--- | :--- | :--- |
-| `--backdrop-filter-frosted-glass` | `blur( 16px ) saturate( 140% )` | `none` |
+| `--backdrop-filter-frosted-glass` | `blur( 8px ) saturate( 140% )` | `none` |
 | `--opacity-glass` | `0.9` (light theme), `0.8` (dark theme) | `1` |
 
 For example, this frosted card loses the blur and becomes fully opaque under performance mode â€” with no extra code:
@@ -56,7 +56,7 @@ For example, this frosted card loses the blur and becomes fully opaque under per
 .my-floating-card {
   background-color: color-mix(
     in oklch,
-    var( --color-surface-1 ) calc( var( --opacity-glass ) * 100% ),
+    var( --background-color-neutral-subtle ) calc( var( --opacity-glass ) * 100% ),
     transparent
   );
   backdrop-filter: var( --backdrop-filter-frosted-glass );
@@ -82,7 +82,7 @@ Performance mode is a signal that the user wants a lighter experience overall â€
 
 /* Flat fallback when performance mode is on */
 .citizen-feature-performance-mode-clientpref-1 .my-banner {
-  background-color: var( --color-surface-1 );
+  background-color: var( --background-color-neutral-subtle );
 }
 ```
 

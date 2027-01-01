@@ -3,6 +3,16 @@
 }
 
 :root {
+	// Themes are for screens: print is always light, including for themes
+	// defined in site CSS. Filters don't follow color-scheme, so the dark
+	// themes' invert filter needs its own reset.
+	color-scheme: light !important;
+	--filter-invert: none !important;
+	// Fixed colors in a theme don't follow color-scheme either. Text has to stay
+	// readable on paper whatever the theme sets.
+	--color-base: #000 !important;
+	--color-emphasized: #000 !important;
+	--color-subtle: #555 !important;
 	--border-color-base: #aaa !important;
 	--border-width-base: 1pt;
 	--border-width-thick: 2pt;
@@ -16,24 +26,48 @@
 .citizen-page-actions,
 .citizen-sticky-header-container,
 #citizen-page-header-sticky-sentinel,
-#citizen-page-header-sticky-placeholder,
-.citizen-page-footer,
 .citizen-page-aside,
 #footer-desc,
-#footer-places,
 .citizen-overflow-nav {
 	display: none !important;
 }
 
 a {
 	color: #000;
-	border-bottom: 1pt solid var( --border-color-base );
 }
 
-table,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.mw-heading {
+	// stylelint-disable-next-line plugin/use-baseline -- Ignored where unsupported
+	break-after: avoid;
+}
+
+// Rows rather than whole tables: a table kept in one piece moves to the next
+// page and leaves the rest of the current one blank.
+tr,
 img,
-svg {
+svg,
+figure,
+.gallerybox {
 	break-inside: avoid;
+}
+
+.jquery-tablesorter th.headerSort {
+	background-image: none;
+}
+
+.citizen-section-toggle {
+	display: none;
+}
+
+// Paper can't be expanded, so sections the reader collapsed print in full.
+.citizen-section--collapsed > [ hidden='until-found' ] {
+	content-visibility: visible;
 }
 
 pre,
@@ -76,7 +110,8 @@ pre,
 }
 
 .wikitable {
-	margin: 1em 0;
+	// The inline margin keeps the outer border from being clipped.
+	margin: 1em var( --border-width-base );
 	border-collapse: collapse;
 	border: 1pt solid var( --border-color-base );
 }
@@ -85,4 +120,23 @@ pre,
 .wikitable td {
 	padding: var( --space-xs ) var( --space-sm );
 	border: 1pt solid var( --border-color-base );
+}
+
+.citizen-overflow-wrapper--floatright .wikitable {
+	margin-left: var( --space-lg );
+}
+
+.citizen-overflow-wrapper--floatleft .wikitable {
+	margin-right: var( --space-lg );
+}
+
+.citizen-page-footer {
+	font-size: 9pt;
+}
+
+// Keep what identifies the source. Extensions add their own items here.
+.citizen-page-footer .catlinks,
+.citizen-page-footer .page-info__label,
+.citizen-page-footer .page-info__text:not( #footer-info-lastmod ):not( #footer-info-copyright ):not( #footer-info-credits ) {
+	display: none;
 }

@@ -11,7 +11,7 @@ use MediaWiki\ResourceLoader\Context;
 use MediaWiki\ResourceLoader\FileModule;
 use MediaWiki\ResourceLoader\ResourceLoader;
 use MediaWiki\Skins\Citizen\CompatSlices;
-use MediaWiki\Skins\Citizen\ResourceLoader\CompatSkinModule;
+use MediaWiki\Skins\Citizen\ResourceLoader\CitizenSkinModule;
 use MediaWikiIntegrationTestCase;
 use Wikimedia\TestingAccessWrapper;
 
@@ -25,19 +25,17 @@ use Wikimedia\TestingAccessWrapper;
  * Nothing else compiles slices: the flag defaults to false, so core's ResourcesTest
  * never sees them, and stylelint does not resolve LESS imports.
  *
- * Compiling also catches the one hazard nothing else can see: a rule whose home is
- * skins.citizen.tokens / skins.citizen.tokens.new and that lost its layer on the way
- * into a slice renders identically to the layered original everywhere except a wiki
- * that overrides the same token in MediaWiki:Citizen.css, where the slice now
- * silently wins.
+ * Compiling also catches the one hazard nothing else can see: a token rule that lost
+ * its layer on the way into a slice renders identically to the layered original
+ * everywhere except a wiki that overrides the same token in MediaWiki:Citizen.css,
+ * where the slice now silently wins.
  *
  * That hazard is narrow, and the check is scoped to match. skins.citizen.styles
- * declares root-scoped custom properties unlayered by design — common/features.less,
- * common/print.less and tokens-citizen.less all do — and a slice preserving one of
- * those must stay unlayered too, or the layered copy loses to the base declaration and
- * the slice quietly stops applying. So the owned-property set is derived at run time:
- * everything the token modules declare inside the layer, minus everything
- * skins.citizen.styles itself declares root-scoped outside it.
+ * declares root-scoped custom properties unlayered by design — common/features.less
+ * and common/print.less do — and a slice preserving one of those must stay unlayered
+ * too, or the layered copy loses to the base declaration and the slice quietly stops
+ * applying. So the set of layered tokens is derived at run time: everything the skin
+ * declares inside the layer, minus everything it declares root-scoped outside it.
  *
  * The fixture tests exist so this suite cannot pass for the wrong reason while
  * resources/compat/ holds no slices: they drive the same helpers as the real-module
@@ -50,7 +48,7 @@ use Wikimedia\TestingAccessWrapper;
  * rather than a defect in this skin. Check the failing variable against the target
  * branch's mediawiki.skin.codex-design-tokens before debugging the slice.
  *
- * @covers \MediaWiki\Skins\Citizen\ResourceLoader\CompatSkinModule
+ * @covers \MediaWiki\Skins\Citizen\ResourceLoader\CitizenSkinModule
  * @covers \MediaWiki\Skins\Citizen\CompatSlices
  * @group Citizen
  */
@@ -86,36 +84,22 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 
 	/**
 	 * Compiles one style file on its own.
-	 *
-	 * The layer check has to see a slice in isolation: the module's aggregate CSS
-	 * carries skin.less's own unlayered :root token declarations, which are correct
-	 * there and would drown any slice-level violation.
 	 */
 	private function compileOne( FileModule $module, string $path, Context $context ): string {
 		return TestingAccessWrapper::newFromObject( $module )->readStyleFile( $path, $context );
 	}
 
 	/**
-	 * Selectors declaring a token-module-owned custom property outside the layer.
-	 *
-	 * Unlayered rules beat layered ones, so a rule whose home is a token module and
-	 * that loses its layer while being moved into a slice starts overriding an
-	 * operator's MediaWiki:Citizen.css. It compiles, it lints, and it looks exactly
-	 * like the layered original until such an override exists — hence the check.
-	 *
-	 * Only properties in $owned are hazardous. One that skins.citizen.styles itself
-	 * declares root-scoped and unlayered (the common/features.less shape) is not:
-	 * wrapping the slice copy in the layer would make it lose to that base
-	 * declaration, so the slice has to stay unlayered to keep working.
+	 * Selectors declaring a layered token outside the layer.
 	 *
 	 * @param string $css compiled CSS of a single slice
-	 * @param string[] $owned property names from getTokenModuleOwnedProperties()
+	 * @param string[] $tokens property names from getLayeredTokens()
 	 * @return string[] offending selectors
 	 */
-	private function findUnlayeredTokenModuleRules( string $css, array $owned ): array {
+	private function findUnlayeredTokenRules( string $css, array $tokens ): array {
 		$offenders = [];
 		foreach ( $this->findUnlayeredRootDeclarations( $css ) as $rule ) {
-			if ( array_intersect( $rule['properties'], $owned ) !== [] ) {
+			if ( array_intersect( $rule['properties'], $tokens ) !== [] ) {
 				$offenders[] = $rule['selector'];
 			}
 		}
@@ -138,9 +122,7 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 		foreach ( $blocks as $block ) {
 			$selector = trim( $block[1] );
 			$isSelector = $selector !== '' && $selector[0] !== '@';
-			$isRootScoped = str_contains( $selector, ':root' )
-				|| preg_match( '/(^|[\s,>+~])html\b/', $selector ) === 1;
-			if ( !$isSelector || !$isRootScoped ) {
+			if ( !$isSelector || !$this->isRootScoped( $selector ) ) {
 				continue;
 			}
 
@@ -151,6 +133,27 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 		}
 
 		return $rules;
+	}
+
+	/**
+	 * Whether the rule applies to the root itself. A slice's generation gate also starts
+	 * with `:root`, but its rule applies to the element after it.
+	 */
+	private function isRootScoped( string $selector ): bool {
+		// The last pattern keeps `:where( :root )` in one piece for the split below
+		$selector = preg_replace(
+			[ '/\[[^\]]*\]/', '/:(?:not|has)\([^()]*\)/', '/(?<=\()\s+|\s+(?=\))/' ],
+			'',
+			$selector
+		);
+		foreach ( explode( ',', $selector ) as $part ) {
+			$compounds = preg_split( '/[\s>+~]+/', trim( $part ) );
+			if ( preg_match( '/:root\b|^html\b/', end( $compounds ) ) === 1 ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -178,7 +181,7 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 	 *
 	 * Each is replaced with a space, never removed outright, so a comment sitting
 	 * between two tokens cannot fuse them. Comment syntax inside a string or a `url()`
-	 * would be mangled, but neither the token modules nor a slice has cause to write
+	 * would be mangled, but neither the skin nor a slice has cause to write
 	 * one, and a CSSMin data URI cannot contain the opening sequence — `*` is not in
 	 * the base64 alphabet.
 	 */
@@ -187,91 +190,28 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 	}
 
 	/**
-	 * Custom properties the token modules declare inside `@layer citizen-tokens` and
-	 * that skins.citizen.styles does not also declare root-scoped outside it.
-	 *
-	 * Deriving the set beats asking slice authors to tag provenance by hand: the
-	 * answer changes whenever a token moves between the pipelines, and the author who
-	 * would have to remember the tag is exactly the one who gets it wrong.
+	 * Custom properties the skin declares inside `@layer citizen-tokens` and never
+	 * root-scoped outside it.
 	 *
 	 * @return string[]
 	 */
-	private function getTokenModuleOwnedProperties( Context $context ): array {
+	private function getLayeredTokens( Context $context ): array {
+		$css = $this->compileBaseFile( 'skins.citizen.tokens', 'tokens.less', $context )
+			. $this->compileBaseFile( 'skins.citizen.styles', 'skin.less', $context );
+		[ $inside ] = $this->splitLayer( $this->stripComments( $css ), 'citizen-tokens' );
+		$unlayered = array_column( $this->findUnlayeredRootDeclarations( $css ), 'properties' );
+
 		return array_values( array_diff(
-			$this->getTokenLayerProperties( $context ),
-			$this->getUnlayeredBaseProperties( $context )
+			$this->findDeclaredProperties( $inside ),
+			array_merge( ...$unlayered )
 		) );
 	}
 
-	/**
-	 * Custom properties declared inside `@layer citizen-tokens`, keyed by token module.
-	 *
-	 * Both modules are scanned even though only one ships per request: a slice may
-	 * freeze a rule from either pipeline.
-	 *
-	 * Each module is asserted to contribute something. A module that restructures —
-	 * renames its layer, or moves the `@layer` wrapper into a sub-file it no longer
-	 * serves — would otherwise drop out of the owned set in silence, leaving that
-	 * pipeline's tokens unguarded while the aggregate set still looks healthy because
-	 * the other module fills it.
-	 *
-	 * @return array<string,string[]>
-	 */
-	private function getTokenLayerPropertiesByModule( Context $context ): array {
-		$byModule = [];
-		foreach ( [ 'skins.citizen.tokens', 'skins.citizen.tokens.new' ] as $name ) {
-			$module = $this->getServiceContainer()->getResourceLoader()->getModule( $name );
-			$this->assertInstanceOf( FileModule::class, $module, "$name must be registered" );
-			$css = implode( '', $module->readStyleFiles( $module->getStyleFiles( $context ), $context ) );
-			[ $inside ] = $this->splitLayer( $this->stripComments( $css ), 'citizen-tokens' );
-			$byModule[$name] = $this->findDeclaredProperties( $inside );
-		}
+	private function compileBaseFile( string $moduleName, string $file, Context $context ): string {
+		$module = $this->getServiceContainer()->getResourceLoader()->getModule( $moduleName );
+		$this->assertInstanceOf( FileModule::class, $module, "$moduleName must be registered" );
 
-		return $byModule;
-	}
-
-	/**
-	 * Custom properties declared inside `@layer citizen-tokens` by either token module.
-	 *
-	 * @return string[]
-	 */
-	private function getTokenLayerProperties( Context $context ): array {
-		return array_values( array_unique(
-			array_merge( ...array_values( $this->getTokenLayerPropertiesByModule( $context ) ) )
-		) );
-	}
-
-	/**
-	 * Custom properties skins.citizen.styles declares root-scoped and unlayered.
-	 *
-	 * common/features.less gates `--width-layout`, `--opacity-glass` and friends on
-	 * server-rendered `citizen-feature-*-clientpref-*` root classes; common/print.less
-	 * and tokens-citizen.less declare root-scoped tokens of their own. None of that is
-	 * layered, by design, so a slice preserving any of it must not be layered either.
-	 *
-	 * Slices are skipped — a slice must not be able to exempt itself.
-	 *
-	 * @return string[]
-	 */
-	private function getUnlayeredBaseProperties( Context $context ): array {
-		$module = $this->getServiceContainer()->getResourceLoader()->getModule( 'skins.citizen.styles' );
-		$this->assertInstanceOf( CompatSkinModule::class, $module );
-
-		$properties = [];
-		foreach ( $module->getStyleFiles( $context ) as $files ) {
-			foreach ( $files as $file ) {
-				$path = (string)$file;
-				if ( !str_starts_with( $path, 'resources/skins.citizen.styles/' ) ) {
-					continue;
-				}
-				$css = $this->compileOne( $module, $path, $context );
-				foreach ( $this->findUnlayeredRootDeclarations( $css ) as $rule ) {
-					$properties = array_merge( $properties, $rule['properties'] );
-				}
-			}
-		}
-
-		return array_values( array_unique( $properties ) );
+		return $this->compileOne( $module, "resources/$moduleName/$file", $context );
 	}
 
 	/**
@@ -305,6 +245,19 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 	}
 
 	/**
+	 * @return string[]
+	 */
+	private function findOffendersInSlice( string $less ): array {
+		$this->overrideConfigValue( 'CitizenCompat', true );
+		[ $module, $context ] = $this->newFixture( $less );
+
+		return $this->findUnlayeredTokenRules(
+			$this->compileOne( $module, self::FIXTURE_SLICE, $context ),
+			$this->getLayeredTokens( $this->newContext() )
+		);
+	}
+
+	/**
 	 * A throwaway skin tree whose only slice is $sliceBody, and a context that can
 	 * compile it.
 	 *
@@ -318,7 +271,7 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 	 * directories, never a temp directory. Older versions ignore the option and use
 	 * the module's remoteBasePath instead.
 	 *
-	 * @return array{0:CompatSkinModule,1:Context}
+	 * @return array{0:CitizenSkinModule,1:Context}
 	 */
 	private function newFixture( string $sliceBody ): array {
 		$dir = $this->getNewTempDirectory();
@@ -330,7 +283,7 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 		);
 		file_put_contents( "$dir/" . self::FIXTURE_SLICE, $sliceBody );
 
-		$module = new CompatSkinModule( [
+		$module = new CitizenSkinModule( [
 			// Mirrors skin.json. An empty array is NOT list-mode, because
 			// range( 0, -1 ) is [ 0, -1 ]; it falls through to
 			// DEFAULT_FEATURES_SPECIFIED, which enables `toc`, which adds
@@ -358,7 +311,7 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 		$this->overrideConfigValue( 'CitizenCompat', true );
 		$module = $this->getServiceContainer()->getResourceLoader()
 			->getModule( 'skins.citizen.styles' );
-		$this->assertInstanceOf( CompatSkinModule::class, $module );
+		$this->assertInstanceOf( CitizenSkinModule::class, $module );
 		$context = $this->newContext();
 		$basePath = TestingAccessWrapper::newFromObject( $module )->localBasePath;
 
@@ -382,19 +335,19 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 		$this->assertNotSame( '', implode( '', $css ), 'module must produce CSS' );
 	}
 
-	public function testEverySliceKeepsTokenModuleRulesInsideTheLayer(): void {
+	public function testEverySliceKeepsTokenRulesInsideTheLayer(): void {
 		$this->overrideConfigValue( 'CitizenCompat', true );
 		$module = $this->getServiceContainer()->getResourceLoader()
 			->getModule( 'skins.citizen.styles' );
-		$this->assertInstanceOf( CompatSkinModule::class, $module );
+		$this->assertInstanceOf( CitizenSkinModule::class, $module );
 		$context = $this->newContext();
 		$basePath = TestingAccessWrapper::newFromObject( $module )->localBasePath;
-		$owned = $this->getTokenModuleOwnedProperties( $context );
+		$tokens = $this->getLayeredTokens( $context );
 
 		$offenders = [];
 		foreach ( CompatSlices::getSliceStyleFiles( $basePath ) as $slice ) {
 			$css = $this->compileOne( $module, $slice, $context );
-			foreach ( $this->findUnlayeredTokenModuleRules( $css, $owned ) as $selector ) {
+			foreach ( $this->findUnlayeredTokenRules( $css, $tokens ) as $selector ) {
 				$offenders[] = "$slice: $selector";
 			}
 		}
@@ -402,91 +355,59 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 		$this->assertSame(
 			[],
 			$offenders,
-			'a rule moved out of a token module must stay inside @layer citizen-tokens, '
+			'a token rule must stay inside @layer citizen-tokens, '
 				. 'or it overrides MediaWiki:Citizen.css'
 		);
 	}
 
 	/**
 	 * The narrowing is the whole point of the check, so it gets asserted directly:
-	 * an empty or over-broad owned set would leave the slice scan useless in one
+	 * an empty or over-broad set would leave the slice scan useless in one
 	 * direction or wrong in the other, and neither shows up in the scan's own result.
 	 */
-	public function testTokenModuleOwnershipExcludesUnlayeredBaseProperties(): void {
+	public function testLayeredTokensExcludeUnlayeredBaseProperties(): void {
 		$this->overrideConfigValue( 'CitizenCompat', true );
 
-		$owned = $this->getTokenModuleOwnedProperties( $this->newContext() );
+		$tokens = $this->getLayeredTokens( $this->newContext() );
 
-		$this->assertNotSame( [], $owned, 'the token modules must yield layered properties' );
 		$this->assertContains(
 			'--color-surface-1',
-			$owned,
-			'a property only the token modules declare is owned'
+			$tokens,
+			'skins.citizen.tokens declares it only in the layer'
+		);
+		$this->assertContains(
+			'--space-md',
+			$tokens,
+			'skins.citizen.styles declares it only in the layer'
 		);
 		$this->assertNotContains(
 			'--width-layout',
-			$owned,
-			'common/features.less declares --width-layout unlayered; it is not token-owned'
+			$tokens,
+			'common/features.less also declares it unlayered'
 		);
 		$this->assertNotContains(
 			'--backdrop-filter-frosted-glass',
-			$owned,
-			'declared in the layer AND unlayered by common/features.less — not enforceable'
+			$tokens,
+			'common/features.less also declares it unlayered'
 		);
-	}
-
-	/**
-	 * The aggregate assertion above cannot see a partial collapse: with the two modules
-	 * merged, one contributing nothing still leaves a set that looks healthy because
-	 * the other fills it — and that pipeline's tokens are then unguarded in slices.
-	 */
-	public function testEachTokenModuleContributesLayeredProperties(): void {
-		$this->overrideConfigValue( 'CitizenCompat', true );
-
-		$byModule = $this->getTokenLayerPropertiesByModule( $this->newContext() );
-
-		$this->assertSame(
-			[ 'skins.citizen.tokens', 'skins.citizen.tokens.new' ],
-			array_keys( $byModule ),
-			'both token pipelines must be scanned'
-		);
-		foreach ( $byModule as $name => $properties ) {
-			$this->assertNotSame(
-				[],
-				$properties,
-				"$name declares nothing inside @layer citizen-tokens — did the layer move or get renamed?"
-			);
-		}
 	}
 
 	public function testHarnessDetectsUnlayeredTokenRuleInSlice(): void {
-		$this->overrideConfigValue( 'CitizenCompat', true );
-		[ $module, $fixtureContext ] = $this->newFixture(
-			":root.skin-theme-clientpref-night { --color-surface-1: #111; }\n"
-		);
+		$less = ":root.skin-theme-clientpref-night { --color-surface-1: #111; }\n";
 
-		$offenders = $this->findUnlayeredTokenModuleRules(
-			$this->compileOne( $module, self::FIXTURE_SLICE, $fixtureContext ),
-			$this->getTokenModuleOwnedProperties( $this->newContext() )
-		);
+		$offenders = $this->findOffendersInSlice( $less );
 
 		$this->assertSame( [ ':root.skin-theme-clientpref-night' ], $offenders );
 	}
 
 	public function testHarnessAcceptsLayeredTokenRuleInSlice(): void {
-		$this->overrideConfigValue( 'CitizenCompat', true );
-		[ $module, $fixtureContext ] = $this->newFixture(
-			"@layer citizen-tokens {\n"
+		$less = "@layer citizen-tokens {\n"
 			. "\t:root.skin-theme-clientpref-night { --color-surface-1: #111; }\n"
 			. "}\n"
 			// Reading a token is not declaring one, and this rule is not root-scoped.
-			. ".citizen-compat { color: var( --color-surface-1 ); }\n"
-		);
+			. ".citizen-compat { color: var( --color-surface-1 ); }\n";
 
-		$offenders = $this->findUnlayeredTokenModuleRules(
-			$this->compileOne( $module, self::FIXTURE_SLICE, $fixtureContext ),
-			$this->getTokenModuleOwnedProperties( $this->newContext() )
-		);
+		$offenders = $this->findOffendersInSlice( $less );
 
 		$this->assertSame( [], $offenders );
 	}
@@ -499,18 +420,12 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 	 * slice walks through the layer check untouched.
 	 */
 	public function testHarnessDetectsUnlayeredTokenRuleBehindComment(): void {
-		$this->overrideConfigValue( 'CitizenCompat', true );
-		[ $module, $fixtureContext ] = $this->newFixture(
-			":root.skin-theme-clientpref-night {\n"
+		$less = ":root.skin-theme-clientpref-night {\n"
 			. "\t/* Covers: theme rework (#1234) */\n"
 			. "\t--color-surface-1: #111;\n"
-			. "}\n"
-		);
+			. "}\n";
 
-		$offenders = $this->findUnlayeredTokenModuleRules(
-			$this->compileOne( $module, self::FIXTURE_SLICE, $fixtureContext ),
-			$this->getTokenModuleOwnedProperties( $this->newContext() )
-		);
+		$offenders = $this->findOffendersInSlice( $less );
 
 		$this->assertSame( [ ':root.skin-theme-clientpref-night' ], $offenders );
 	}
@@ -521,21 +436,39 @@ class CompatSliceCompileTest extends MediaWikiIntegrationTestCase {
 	 * the unlayered base declaration and stop applying, so the check must let it pass.
 	 */
 	public function testHarnessAcceptsUnlayeredFeatureRuleInSlice(): void {
-		$this->overrideConfigValue( 'CitizenCompat', true );
-		[ $module, $fixtureContext ] = $this->newFixture(
-			":root.citizen-feature-custom-width-clientpref-standard { --width-layout: 1080px; }\n"
+		$less = ":root.citizen-feature-custom-width-clientpref-standard { --width-layout: 1080px; }\n"
 			. ":root.citizen-feature-performance-mode-clientpref-1 {\n"
 			. "\t--backdrop-filter-frosted-glass: none;\n"
 			. "\t--opacity-glass: 1;\n"
-			. "}\n"
-		);
+			. "}\n";
 
-		$offenders = $this->findUnlayeredTokenModuleRules(
-			$this->compileOne( $module, self::FIXTURE_SLICE, $fixtureContext ),
-			$this->getTokenModuleOwnedProperties( $this->newContext() )
-		);
+		$offenders = $this->findOffendersInSlice( $less );
 
 		$this->assertSame( [], $offenders );
+	}
+
+	public function testHarnessAcceptsGatedComponentRuleInSlice(): void {
+		$less = ":root:not( [ data-mw-citizen-html~='9.9' ] ) .citizen-section-heading { --size-icon: 1rem; }\n";
+
+		$offenders = $this->findOffendersInSlice( $less );
+
+		$this->assertSame( [], $offenders );
+	}
+
+	public function testHarnessDetectsPaddedRootSelectorInSlice(): void {
+		$less = ":where( :root ) { --size-icon: 1rem; }\n";
+
+		$offenders = $this->findOffendersInSlice( $less );
+
+		$this->assertCount( 1, $offenders );
+	}
+
+	public function testHarnessDetectsGatedRootRuleInSlice(): void {
+		$less = ":root:not( [ data-mw-citizen-html~='9.9' ] ) { --size-icon: 1rem; }\n";
+
+		$offenders = $this->findOffendersInSlice( $less );
+
+		$this->assertCount( 1, $offenders );
 	}
 
 	public function testSliceDoesNotInheritSkinLessScope(): void {

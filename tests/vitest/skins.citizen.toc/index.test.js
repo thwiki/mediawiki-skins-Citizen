@@ -12,9 +12,9 @@ const mw = require( '../mocks/mw.js' );
  */
 function createFixture() {
 	document.body.innerHTML = `
-		<nav id="citizen-toc" class="citizen-toc citizen-page-aside__panel citizen-page-aside__panel--toc">
-			<div class="citizen-page-aside__heading">Contents</div>
-			<div id="mw-panel-toc" class="citizen-page-aside__body">
+		<nav id="citizen-toc" class="citizen-toc citizen-panel citizen-panel--toc">
+			<div class="citizen-panel__heading">Contents</div>
+			<div id="mw-panel-toc" class="citizen-panel__body">
 				<div class="citizen-toc-indicator"></div>
 				<ul id="mw-panel-toc-list">
 					<li id="toc-s1" class="citizen-toc-list-item citizen-toc-level-1">
@@ -62,8 +62,7 @@ describe( 'tableOfContents module entry', () => {
 			matchMedia: vi.fn( () => ( {
 				// Desktop breakpoint matches so the scroll spy is active
 				matches: true,
-				addEventListener: vi.fn(),
-				removeEventListener: vi.fn()
+				addEventListener: vi.fn()
 			} ) ),
 			getComputedStyle: vi.fn( () => ( {
 				getPropertyValue: vi.fn( () => '75' )
@@ -205,8 +204,7 @@ describe( 'tableOfContents module entry', () => {
 		// standing list, and the active section is that pill's value.
 		win.matchMedia = vi.fn( () => ( {
 			matches: false,
-			addEventListener: vi.fn(),
-			removeEventListener: vi.fn()
+			addEventListener: vi.fn()
 		} ) );
 		mw.util.getTargetFromFragment = vi.fn( () => tocItem );
 		const MockIntersectionObserver = vi.fn( function () {

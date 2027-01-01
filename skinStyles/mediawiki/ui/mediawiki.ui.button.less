@@ -3,9 +3,9 @@
  *
  * SkinStyles for MediaWiki
  * Module: mediawiki.ui.button
- * Version: REL1_39
+ * Version: REL1_47 (aff43037)
  *
- * Date: 2022-11-30
+ * Date: 2026-12-30
 */
 
 .mw-ui-button {
@@ -13,7 +13,6 @@
 	color: var( --color-emphasized );
 	background-color: var( --color-surface-2 );
 	border-color: var( --border-color-base );
-	border-radius: var( --border-radius-base );
 
 	&:not( :disabled ) {
 		&:visited {
@@ -81,14 +80,15 @@
 	}
 
 	&.mw-ui-progressive {
-		&:not( :disabled ) {
-			background-color: var( --color-progressive );
-			border-color: var( --color-progressive );
+		&:not( :disabled ):not( .mw-ui-quiet ) {
+			color: var( --color-inverted-primary );
+			background-color: var( --background-color-progressive );
+			border-color: var( --background-color-progressive );
 
 			&:hover {
 				color: var( --color-inverted-primary );
-				background-color: var( --color-progressive--hover );
-				border-color: var( --color-progressive--hover );
+				background-color: var( --background-color-progressive--hover );
+				border-color: var( --background-color-progressive--hover );
 			}
 
 			&:focus {
@@ -98,8 +98,8 @@
 			&:active,
 			&.is-on {
 				color: var( --color-inverted-primary );
-				background-color: var( --color-progressive--active );
-				border-color: var( --color-progressive--active );
+				background-color: var( --background-color-progressive--active );
+				border-color: var( --background-color-progressive--active );
 			}
 		}
 
@@ -127,21 +127,23 @@
 
 			input[ type='checkbox' ]:active + &,
 			&:active {
-				background-color: var( --color-progressive--active );
-				border-color: var( --color-progressive--active );
+				color: var( --color-inverted-primary );
+				background-color: var( --background-color-progressive--active );
+				border-color: var( --background-color-progressive--active );
 			}
 		}
 	}
 
 	&.mw-ui-destructive {
-		&:not( :disabled ) {
-			background-color: var( --color-destructive );
-			border-color: var( --color-destructive );
+		&:not( :disabled ):not( .mw-ui-quiet ) {
+			color: var( --color-inverted-fixed );
+			background-color: var( --background-color-destructive );
+			border-color: var( --background-color-destructive );
 
 			&:hover {
 				color: var( --color-inverted-fixed );
-				background-color: var( --color-destructive--hover );
-				border-color: var( --color-destructive--hover );
+				background-color: var( --background-color-destructive--hover );
+				border-color: var( --background-color-destructive--hover );
 			}
 
 			&:focus {
@@ -151,8 +153,8 @@
 			&:active,
 			&.is-on {
 				color: var( --color-inverted-fixed );
-				background-color: var( --color-destructive--active );
-				border-color: var( --color-destructive--active );
+				background-color: var( --background-color-destructive--active );
+				border-color: var( --background-color-destructive--active );
 			}
 		}
 
@@ -176,12 +178,14 @@
 			&:focus {
 				color: var( --color-destructive );
 				border-color: var( --color-destructive );
+				box-shadow: inset 0 0 0 1px var( --color-destructive ), inset 0 0 0 2px var( --color-surface-0 );
 			}
 
 			input[ type='checkbox' ]:active + &,
 			&:active {
-				background-color: var( --color-destructive--active );
-				border-color: var( --color-destructive--active );
+				color: var( --color-inverted-fixed );
+				background-color: var( --background-color-destructive--active );
+				border-color: var( --background-color-destructive--active );
 			}
 		}
 	}
@@ -189,17 +193,5 @@
 	&.mw-ui-big {
 		// Smaller font size since MW UI assume a 14px base font size
 		font-size: 1.125em;
-	}
-
-	& > * {
-		&:first-child {
-			border-top-left-radius: var( --border-radius-base );
-			border-bottom-left-radius: var( --border-radius-base );
-		}
-
-		&:last-child {
-			border-top-right-radius: var( --border-radius-base );
-			border-bottom-right-radius: var( --border-radius-base );
-		}
 	}
 }

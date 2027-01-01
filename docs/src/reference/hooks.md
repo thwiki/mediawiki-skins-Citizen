@@ -5,14 +5,14 @@ description: JavaScript hooks provided by Citizen for extensions and gadgets
 
 # Hooks
 
-Citizen fires several [`mw.hook`](https://doc.wikimedia.org/mediawiki-core/master/js/mw.hook.html) events that extensions, gadgets, and user scripts can subscribe to. This page is a quick reference — see the linked feature pages for full details and examples.
+Citizen fires several [`mw.hook`](https://doc.wikimedia.org/mediawiki-core/REL1_47/js/mw.html#.hook) events that extensions, gadgets, and user scripts can subscribe to. This page is a quick reference — see the linked feature pages for full details and examples.
 
 ## Hook reference
 
 | Hook | Parameters | Description |
 | :--- | :--- | :--- |
 | `citizen.commandPalette.register` | `{ register }` | Register custom modes and commands in the [command palette](/features/command-palette#extending-the-command-palette). `register( entry )` accepts a mode or command object. |
-| `citizen.pageAside.register` | `{ register }` | Add a panel to the [side column](/features/side-column#javascript-api). `register( definition )` takes `{ id, label, placement, order }`, where `placement` is `'flow'` (default) or `'sticky'`, and returns the panel's body element, or `null`. |
+| `citizen.panels.register` | `{ register }` | Add a [panel](/features/panels#javascript-api) to the page column or the site column. `register( definition )` takes `{ id, label, column, placement, order }`, where `column` is `'page'` (default) or `'site'`, and returns the panel's body element, or `null`. |
 | `citizen.preferences.register` | `register` | Register custom sections and preferences in the [preferences panel](/features/preferences#javascript-api). `register( config )` accepts a config object with `sections` and `preferences`. |
 | `citizen.preferences.changed` | `featureName, value` | Fired when a user changes a preference. Use this to [react to changes](/features/preferences#reacting-to-a-preference) in real time. |
 
@@ -41,7 +41,7 @@ mw.hook( 'citizen.preferences.changed' ).add( function ( featureName, value ) {
 ```
 
 ```js
-mw.hook( 'citizen.pageAside.register' ).add( function ( data ) {
+mw.hook( 'citizen.panels.register' ).add( function ( data ) {
     var body = data.register( { id: 'my-panel', label: 'My panel' } );
     if ( body ) {
         body.appendChild( myContent );
@@ -53,10 +53,11 @@ mw.hook( 'citizen.pageAside.register' ).add( function ( data ) {
 
 `mw.hook` replays previously fired data to late subscribers. You don't need to worry about load order — your `.add()` callback will receive the data regardless of whether the firing module has loaded yet.
 
-## Deprecated hooks
+## Removed hooks
 
-| Hook | Replacement |
-| :--- | :--- |
-| `skins.citizen.commandPalette.registerCommand` | [`citizen.commandPalette.register`](/features/command-palette#migration-from-previous-api) |
+| Hook | Removed in | Replacement |
+| :--- | :--- | :--- |
+| `skins.citizen.commandPalette.registerCommand` | 4.0 | [`citizen.commandPalette.register`](/features/command-palette#migration-from-previous-api) |
+| `citizen.pageAside.register` | 4.0 | [`citizen.panels.register`](/guide/migrating-to-citizen-4#panels-have-one-api-for-both-columns) |
 
-The old hook still works but logs a deprecation warning. See the [migration guide](/features/command-palette#migration-from-previous-api) for details.
+A handler on a removed hook never runs.

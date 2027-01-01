@@ -3,67 +3,10 @@
  *
  * SkinStyles for File pages
  * Module: mediawiki.action.view.filepage
- * Version: 1.39.0
+ * Version: REL1_47 (aff43037)
  *
- * Date: 2022-10-28
+ * Date: 2026-12-30
 */
-
-@import '../../../resources/mixins.less';
-@import '../../../resources/variables.less';
-
-#filetoc {
-	display: flex;
-	padding: 0;
-	margin: 0;
-	font-weight: var( --font-weight-medium );
-	white-space: nowrap;
-	background-color: transparent; // sticky header will handle background
-	border: 0;
-
-	li {
-		padding-right: 0;
-	}
-
-	a {
-		display: block;
-		padding: var( --space-xxs ) var( --space-md );
-		margin-top: var( --space-xs );
-		margin-bottom: var( --space-xs );
-		border-radius: var( --border-radius-base );
-
-		&:hover {
-			background-color: var( --background-color-button-quiet--hover );
-		}
-
-		&:active {
-			background-color: var( --background-color-button-quiet--active );
-		}
-	}
-}
-
-// Not wrapped yet (before init / no JS): scroll on its own instead of
-// letting the items stick out of the box
-:not( .citizen-overflow-content ) > #filetoc {
-	overflow: auto hidden;
-}
-
-// Wrapped: the box must cover all items, or overflowElements pauses itself
-// once the box scrolls out of view and the nav buttons stop working
-.citizen-overflow-content > #filetoc {
-	width: max-content;
-	min-width: 100%;
-}
-
-// The outermost element of the bar is the sticky one: #filetoc itself until
-// overflowElements wraps it, then the wrapper
-:not( .citizen-overflow-content ) > #filetoc,
-.citizen-overflow-wrapper:has( > .citizen-overflow-content > #filetoc ) {
-	.mixin-citizen-sticky-header;
-
-	@media ( min-width: @min-width-breakpoint-desktop ) {
-		right: ~'calc( var( --space-xl ) * -1 )'; // Fix #797
-	}
-}
 
 .mw-filepage-resolutioninfo {
 	margin-top: var( --space-xs );
@@ -85,19 +28,19 @@
 
 		&:hover {
 			color: var( --color-inverted-primary );
-			background-color: var( --color-progressive--hover );
+			background-color: var( --background-color-progressive--hover );
 		}
 
 		&:active {
 			color: var( --color-inverted-primary );
-			background-color: var( --color-progressive--active );
+			background-color: var( --background-color-progressive--active );
 		}
 	}
 
 	// Current preview resolution
 	> .mw-thumbnail-link {
 		color: var( --color-inverted-primary );
-		background-color: var( --color-progressive );
+		background-color: var( --background-color-progressive );
 	}
 }
 
@@ -109,10 +52,6 @@
 	margin-bottom: var( --space-xl );
 
 	img {
-		// Large image can overflow
-		max-width: 100%;
-		height: auto;
-		background-color: var( --color-surface-2 );
 		transition: var( --transition-hover );
 		transition-property: transform;
 	}
@@ -131,8 +70,13 @@
 	}
 }
 
-.filehistory a img,
+// Transparent images often expect a light background
+#file img,
 #file img:hover {
+	background-color: var( --color-surface-2 );
+}
+
+.filehistory a img {
 	// Because this gets overriden by a default style
 	background-color: var( --color-surface-2 );
 }
@@ -146,12 +90,11 @@
 }
 
 .mw_metadata {
+	max-width: 100%;
 	margin: 0;
-	font-size: var( --font-size-x-small );
 }
 
 .mw_metadata caption {
-	font-weight: var( --font-weight-semi-bold );
 	color: var( --color-emphasized );
 }
 
@@ -164,4 +107,12 @@
 	padding: var( --space-xs );
 	background-color: transparent;
 	border: 0;
+}
+
+.mw_metadata td {
+	overflow-wrap: anywhere;
+}
+
+.mw-metadata-show-hide-extended a {
+	cursor: pointer;
 }

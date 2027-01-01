@@ -61,13 +61,14 @@
 	}
 }
 
-// Align keyhint to the right
+// Align keyhint to the right. keyhints.js puts it first in the link.
 .citizen-menu .mw-list-item .citizen-keyboard-hint-keys {
+	order: 1;
 	margin-left: auto;
 }
 
 // Hide key hint in main menu for now
 // It has some wrapping issue with long label text
-#p-navigation .citizen-keyboard-hint-keys {
+.citizen-main-menu .citizen-keyboard-hint-keys {
 	display: none;
 }

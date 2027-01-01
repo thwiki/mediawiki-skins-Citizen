@@ -9,6 +9,19 @@
 	pointer-events: auto;
 }
 
+// The wrapper does not float on phones, so what it is about to wrap must not
+// float before that either, or the text beside it drops when the script runs.
+// CitizenSkinModule sets the variable: it leaves out the classes that skip the
+// wrapper, and the ones a wiki moves onto it.
+@media ( max-width: @max-width-breakpoint-mobile ) {
+	.client-js:not( .citizen-overflow-ready ) .mw-body-content {
+		.wikitable:not( .wikitable .wikitable )@{citizen-overflow-not-stacked},
+		.citizen-overflow@{citizen-overflow-not-stacked} {
+			float: none !important;
+		}
+	}
+}
+
 // Elements enhanced by overflowElements.js
 .citizen-overflow {
 	// The wrapper this element is about to be moved into is a scroll
@@ -83,23 +96,27 @@
 		// Keep this block last: two separate same-specificity ties resolve
 		// by source order and both need this media block to come after the
 		// rules above.
-		//   1. The mixin's margin-left/right ( on `&--float*` ) must beat the
-		//      `margin: 0` base above ( both 0,1,0 ) — the non-table float case.
+		//   1. The mixin's margin-left/right must beat the `margin: 0` base
+		//      above ( both 0,1,0 on `&--float*`, both 0,2,0 on the bare
+		//      class ) — the non-table float case.
 		//   2. The nested `:has()` override below must beat the card rule's
-		//      margin-inline ( both 0,3,0 ) — the floated-wikitable case.
+		//      margin-inline ( both 0,3,0 on `&--float*` ) — the
+		//      floated-wikitable case.
 		@media ( min-width: @min-width-breakpoint-tablet ) {
-			&--floatright {
+			&--floatright,
+			&.floatright {
 				.mixin-citizen-float-declarations( right );
 
 				// The card rule's margin-inline (border-clipping fix) has
-				// equal specificity — restore the text-facing gap
+				// equal or lower specificity — restore the text-facing gap
 				&:has( .citizen-overflow-content > .wikitable ) {
 					/* @noflip */
 					margin-left: var( --space-lg );
 				}
 			}
 
-			&--floatleft {
+			&--floatleft,
+			&.floatleft {
 				.mixin-citizen-float-declarations( left );
 
 				&:has( .citizen-overflow-content > .wikitable ) {
@@ -286,22 +303,18 @@
 
 // CSS drive: compositor-synced scroll-driven animation. The wrapper is the
 // view-timeline subject — its nearest scroll container is the root, unlike
-// the table, which sits inside the horizontal scroller.
-@supports ( animation-timeline: view() ) and ( animation-range: exit-crossing 0% ) {
-	.citizen-overflow-wrapper--sticky-css {
-		.mixin-citizen-header-offset-block-start();
-		// Not yet baseline, but the enclosing feature check gates it and
-		// browsers that fail the probe take the JS drive instead.
-		// stylelint-disable-next-line plugin/use-baseline
-		view-timeline: --citizen-overflow block;
-		// stylelint-disable-next-line plugin/use-baseline
-		view-timeline-inset: var( --header-offset-block-start ) 0;
+// the table, which sits inside the horizontal scroller. The script sets this
+// class only after probing for view() and exit-crossing, so browsers without
+// them never match it and take the JS drive instead.
+.citizen-overflow-wrapper--sticky-css {
+	.mixin-citizen-header-offset-block-start();
+	view-timeline: --citizen-overflow block;
+	view-timeline-inset: var( --header-offset-block-start ) 0;
 
-		.citizen-overflow-sticky-row {
-			animation: citizen-overflow-sticky-band linear both;
-			animation-timeline: --citizen-overflow;
-			animation-range: ~'exit-crossing 0% exit-crossing calc( 100% - var( --citizen-overflow-sticky-band, 0px ) )';
-		}
+	.citizen-overflow-sticky-row {
+		animation: citizen-overflow-sticky-band linear both;
+		animation-timeline: --citizen-overflow;
+		animation-range: ~'exit-crossing 0% exit-crossing calc( 100% - var( --citizen-overflow-sticky-band, 0px ) )';
 	}
 }
 

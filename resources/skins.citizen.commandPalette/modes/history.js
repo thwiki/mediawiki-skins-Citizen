@@ -156,12 +156,14 @@ function adaptRevisionItem( rev, parentRev, title, tagDisplayNames ) {
 	const summary = text.trim() !== '' ?
 		text :
 		mw.message( 'citizen-command-palette-mode-history-no-summary-text' ).text();
+	// The API omits `user` when the editor's name is hidden from the revision.
+	const author = rev.user || mw.message( 'rev-deleted-user' ).text();
 
 	return {
 		id: 'citizen-command-palette-item-revision-' + rev.revid,
 		thumbnailIcon: cdxIconHistory,
 		type: 'revision',
-		label: formatTimestamp( rev.timestamp ) + ' · ' + rev.user,
+		label: formatTimestamp( rev.timestamp ) + ' · ' + author,
 		description: summary,
 		metadata: buildMetadata( rev, parentRev, section, tagDisplayNames ),
 		url: mw.util.getUrl( title, { oldid: rev.revid } ),
@@ -209,6 +211,7 @@ function createHistoryMode( ApiConstructor ) {
 	// rarely changes, so one fetch per session is plenty. Failures or
 	// aborts leave it null so the next call retries; an empty Map (wiki
 	// with no tags) is a successful cache.
+	/** @type {Map<string, string>|null} */
 	let tagDisplayNames = null;
 
 	async function fetchRevisions( title, signal ) {
@@ -275,17 +278,13 @@ function createHistoryMode( ApiConstructor ) {
 			fetchRevisions( title, signal ),
 			fetchTagDisplayNames( signal )
 		] );
-		const filtered = filterRevisions( revisions, subQuery );
-		return filtered.map( ( rev, idx ) => {
-			// `parentRev` is the chronologically previous revision. Since the
-			// API returns newest-first, that's the next element in the array.
-			// Note: lookup happens against the FILTERED array — if a revision's
-			// true parent was filtered out, its delta will be computed against
-			// the wrong neighbour. For filter use, the delta is approximate;
-			// the unfiltered case is exact.
-			const parentRev = filtered[ idx + 1 ];
-			return adaptRevisionItem( rev, parentRev, title, tagMap );
-		} );
+		// The API returns newest-first, so a revision's chronologically
+		// previous one is the next element. Looked up in the unfiltered list:
+		// a filter drops revisions, but must not change a revision's delta.
+		const parents = new Map( revisions.map( ( rev, idx ) => [ rev.revid, revisions[ idx + 1 ] ] ) );
+		return filterRevisions( revisions, subQuery ).map(
+			( rev ) => adaptRevisionItem( rev, parents.get( rev.revid ), title, tagMap )
+		);
 	}
 
 	function onResultSelect( item ) {

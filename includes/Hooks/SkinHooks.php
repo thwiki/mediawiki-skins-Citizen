@@ -3,18 +3,20 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Skins\Citizen\Hooks;
 
-use MediaWiki\Hook\SidebarBeforeOutputHook;
-use MediaWiki\Hook\SkinBuildSidebarHook;
 use MediaWiki\Html\Html;
+use MediaWiki\MainConfigNames;
 use MediaWiki\Output\Hook\BeforePageDisplayHook;
 use MediaWiki\Output\Hook\OutputPageAfterGetHeadLinksArrayHook;
 use MediaWiki\Output\OutputPage;
 use MediaWiki\ResourceLoader as RL;
-use MediaWiki\Skin\SkinComponentUtils;
+use MediaWiki\Skin\Hook\SidebarBeforeOutputHook;
+use MediaWiki\Skin\Hook\SkinBuildSidebarHook;
+use MediaWiki\Skin\Hook\SkinPageReadyConfigHook;
+use MediaWiki\Skin\Skin;
 use MediaWiki\Skins\Citizen\Menu\MenuItemDecorator;
 use MediaWiki\Skins\Citizen\PreviewChannel;
-use MediaWiki\Skins\Hook\SkinPageReadyConfigHook;
-use Skin;
+use MediaWiki\Skins\Citizen\Rest\WebAppManifestHandler;
+use MediaWiki\Skins\Citizen\SkinCitizen;
 
 /**
  * Hooks to run relating the skin
@@ -35,8 +37,8 @@ class SkinHooks implements
 	private static ?string $inlineScript = null;
 
 	/**
-	 * Adds the inline theme switcher script and applies the preview
-	 * channel for the current request.
+	 * Adds the inline script that applies saved client preferences, and applies
+	 * the preview channel for the current request.
 	 *
 	 * @param OutputPage $out
 	 * @param Skin $skin
@@ -47,27 +49,31 @@ class SkinHooks implements
 			return;
 		}
 
-		if ( $out->getConfig()->get( 'CitizenEnablePreferences' ) === true ) {
-			self::$inlineScript ??= Html::inlineScript(
-				RL\ResourceLoader::filter(
-					'minify-js',
-					file_get_contents( __DIR__ . '/../../resources/skins.citizen.scripts/inline.js' )
-				)
-			);
-			$out->addHeadItem( 'skin.citizen.inline', self::$inlineScript );
-		}
+		self::$inlineScript ??= RL\ResourceLoader::filter(
+			'minify-js',
+			file_get_contents( __DIR__ . '/../../resources/skins.citizen.scripts/inline.js' )
+		);
+		// Without the preferences panel, the site column's button is the only
+		// control left that saves a choice, so only that one is restored.
+		$features = $out->getConfig()->get( 'CitizenEnablePreferences' ) === true
+			? ''
+			: json_encode( [ 'citizen-feature-site-column-open' ] );
+		$out->addHeadItem(
+			'skin.citizen.inline',
+			Html::inlineScript( self::$inlineScript . ";clientPrefs($features);" )
+		);
 
 		self::applyPreviewChannel( $out );
 	}
 
 	/**
-	 * Resolve the preview channel for this request and apply it: pick
-	 * the color-token module and stamp the generation class.
+	 * Load the color tokens, stamp the current generation class, and
+	 * resolve the preview channel for this request, stamping its
+	 * generation class when it is on.
 	 *
 	 * Priority: ?citizenpreview= URL param > citizenpreview cookie >
 	 * $wgCitizenPreview config. An explicit URL choice also writes a
-	 * 24-hour cookie, so a flip takes effect on subsequent requests —
-	 * exactly one token module ships per request.
+	 * 24-hour cookie, so the choice holds on subsequent requests.
 	 */
 	private static function applyPreviewChannel( OutputPage $out ): void {
 		$request = $out->getRequest();
@@ -83,17 +89,16 @@ class SkinHooks implements
 			);
 		}
 
+		$out->addModuleStyles( [ 'skins.citizen.tokens' ] );
+		$out->addHtmlClasses( [ PreviewChannel::CURRENT_HTML_CLASS ] );
+
 		if ( PreviewChannel::isPreview( $urlVal, $cookieVal, $config ) ) {
-			$out->addModuleStyles( [ 'skins.citizen.tokens.new' ] );
 			$out->addHtmlClasses( [ PreviewChannel::HTML_CLASS ] );
-		} else {
-			// citizen-v4-remove — legacy pipeline, deleted at the 4.0 flip
-			$out->addModuleStyles( [ 'skins.citizen.tokens' ] );
 		}
 	}
 
 	/**
-	 * Replace the viewport meta tag with a more sane one
+	 * Link Citizen's web app manifest and adjust the viewport meta tag
 	 *
 	 * @param array &$tags
 	 * @param OutputPage $out
@@ -102,6 +107,8 @@ class SkinHooks implements
 		if ( $out->getSkin()->getSkinName() !== 'citizen' ) {
 			return;
 		}
+
+		self::addManifestLink( $tags, $out );
 
 		if ( !isset( $tags['meta-viewport'] ) ) {
 			return;
@@ -121,6 +128,30 @@ class SkinHooks implements
 	}
 
 	/**
+	 * Link Citizen's manifest, unless the page already has MediaWiki's own.
+	 *
+	 * Browsers use the first manifest link they find. MediaWiki 1.48 and later
+	 * only add theirs when the site admin sets $wgWebAppManifest, so it is the
+	 * one to keep.
+	 */
+	private static function addManifestLink( array &$tags, OutputPage $out ): void {
+		$config = $out->getConfig();
+
+		if (
+			isset( $tags['manifest'] ) ||
+			$config->get( 'CitizenEnableManifest' ) !== true ||
+			$config->get( MainConfigNames::GroupPermissions )['*']['read'] !== true
+		) {
+			return;
+		}
+
+		$tags['manifest'] = Html::element( 'link', [
+			'rel' => 'manifest',
+			'href' => wfScript( 'rest' ) . WebAppManifestHandler::PATH,
+		] );
+	}
+
+	/**
 	 * Modify toolbox links and relocate the site-wide tools it holds
 	 * For some reason onSkinBuildSidebar was not able to get toolbox
 	 * So we need to use this hook instead
@@ -135,6 +166,10 @@ class SkinHooks implements
 			return;
 		}
 
+		// Before anything that finds a sidebar menu by name
+		if ( $skin instanceof SkinCitizen ) {
+			$skin->placeSiteColumnMenuSections( $sidebar );
+		}
 		self::moveUploadToSiteTools( $skin, $sidebar );
 
 		if ( isset( $sidebar['TOOLBOX'] ) ) {
@@ -206,13 +241,7 @@ class SkinHooks implements
 			return;
 		}
 
-		$this->addSiteTools( $skin, $bar );
-
 		$iconMap = [
-			// TODO: Remove when we drop MW 1.43 support AND T405413 is resolved
-			'n-specialpages' => 'specialPages',
-			// TODO: Remove when we drop MW 1.43 support
-			't-specialpages' => 'specialPages',
 			// Only reachable once upload moves into the sidebar upstream (T417298);
 			// until then the toolbox copy is decorated in moveUploadToSiteTools()
 			't-upload' => 'upload',
@@ -231,19 +260,6 @@ class SkinHooks implements
 			}
 		}
 		unset( $menu, $item );
-	}
-
-	private function addSiteTools( Skin $skin, array &$bar ): void {
-		// Do not override specialpages if it already exists (#1116)
-		// TODO: Revisit in next LTS release (T333211)
-		if ( version_compare( MW_VERSION, '1.44', '<' ) ) {
-			$bar[self::getSiteToolsMenuId( $skin, $bar )][] = [
-				'text'  => $skin->msg( 'specialpages' ),
-				'href'  => SkinComponentUtils::makeSpecialUrl( 'Specialpages' ),
-				'title' => $skin->msg( 'tooltip-t-specialpages' ),
-				'id'    => 't-specialpages',
-			];
-		}
 	}
 
 	/**
@@ -292,10 +308,6 @@ class SkinHooks implements
 			// Extension:Wikibase
 			'wikibase' => 'logoWikidata'
 		];
-
-		// Remove specialpages from toolbox as we moved it to drawer
-		// TODO: Check again in the next LTS release, in case it's handled there
-		unset( $links['TOOLBOX']['specialpages'] );
 
 		MenuItemDecorator::mapIconsToMenuItems( $links, 'TOOLBOX', $iconMap );
 		MenuItemDecorator::addIconsToMenuItems( $links, 'TOOLBOX' );

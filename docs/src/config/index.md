@@ -32,27 +32,6 @@ $wgCitizenHeaderPositionMobile = 'bottom';
 
 **Values**: `'top'`, `'bottom'`
 
-### `$wgCitizenThemeDefault`
-
-::: warning Deprecated
-Set the default with the `skin-theme` preference's [`default` field](../features/preferences.md#defaults) in `MediaWiki:Citizen-preferences.json` instead. This config keeps working until Citizen 4 as a fallback — the JSON value wins when both are set.
-:::
-
-Sets the default color theme for new visitors.
-
-```php [LocalSettings.php]
-$wgCitizenThemeDefault = 'auto';
-```
-
-**Values**:
-
-- `'auto'`: Matches the user's system or browser preference
-- `'light'`: Always starts in light mode
-- `'dark'`: Always starts in dark mode
-- `'black'`: Always starts in the Black theme
-
-The option also accepts any theme value registered on the wiki, e.g. `'ocean'` for a [custom theme](../customization/theming.md#creating-a-theme). The config itself is not gated — but the Black theme and custom themes ride the [preview channel](../contribute/preview-channel.md) until Citizen 4. Outside the preview, `'black'` falls back to an equivalent dark rendering, and custom themes won't render correctly.
-
 ### `$wgCitizenEnableCollapsibleSections`
 
 Allows users to collapse and expand sections on pages, making long articles easier to navigate.
@@ -75,30 +54,30 @@ $wgCitizenShowPageTools = true;
 
 - `true`: Always visible to everyone
 - `'login'`: Visible only to logged-in users
-- `'permission'`: Visible only to users with specific permissions
+- `'permission-<right>'`: Visible only to users with that permission, such as `'permission-edit'`
 
 ### `$wgCitizenGlobalToolsPortlet`
 
-Chooses which sidebar menu Citizen moves the "Upload file" link into. Leave it empty and Citizen uses the first menu in [`MediaWiki:Sidebar`](https://www.mediawiki.org/wiki/Manual:Interface/Sidebar) that isn't `SEARCH`, `TOOLBOX` or `LANGUAGES` — Navigation on a stock wiki.
+Chooses which sidebar menu Citizen moves the "Upload file" link into. Leave it empty and Citizen uses the first menu in [`MediaWiki:Sidebar`](https://www.mediawiki.org/wiki/Manual:Interface/Sidebar) that isn't `SEARCH`, `TOOLBOX` or `LANGUAGES` — Navigation on a stock wiki — or the first section of a menu from [`MediaWiki:Citizen-main-menu.json`](../features/site-column.md#customize-the-menu).
 
 ```php [LocalSettings.php]
 $wgCitizenGlobalToolsPortlet = '';
 ```
 
-**Values**: A menu name from `MediaWiki:Sidebar`, such as `'navigation'`. A leading `p-` is optional, so `'p-navigation'` works the same way.
+**Values**: A menu name from `MediaWiki:Sidebar`, such as `'navigation'`, or a section from `MediaWiki:Citizen-main-menu.json`, by its `id`, else its label's message key or text. A leading `p-` is optional, so `'p-navigation'` works the same way.
 
-The upload link is the one MediaWiki builds, so it only appears for people who are allowed to upload — see [point the upload link somewhere else](../customization/recipes.md#point-the-upload-link-somewhere-else). On MediaWiki 1.43 the "Special pages" link moves along with it.
+The upload link is the one MediaWiki builds, so it only appears for people who are allowed to upload — see [point the upload link somewhere else](../customization/recipes.md#point-the-upload-link-somewhere-else).
 
 ::: warning
 A name that doesn't match a menu in `MediaWiki:Sidebar` isn't an error — Citizen creates a new menu with that name, so a typo gets you a stray menu rather than a warning.
 :::
 
-### `$wgCitizenEnableDrawerSiteStats`
+### `$wgCitizenEnableSiteColumnStats`
 
-Shows site statistics, such as the total page count, at the header of the side drawer menu.
+Shows the article count at the foot of the [site column](../features/site-column.md). Selecting it lists the other statistics: files, users and edits. A count that is zero is left out.
 
 ```php [LocalSettings.php]
-$wgCitizenEnableDrawerSiteStats = true;
+$wgCitizenEnableSiteColumnStats = true;
 ```
 
 **Values**: `true`, `false`
@@ -119,17 +98,17 @@ $wgCitizenThemeColor = '#0d0e12';
 Preview features are production-quality, but their shape may change during the cycle. Changes are announced in the release notes.
 :::
 
-Version-scoped switch for the [preview channel](../guide/migrating-to-citizen-4). Set it to the upcoming major release number to run that preview ahead of release. During the current cycle the number is `4`, which enables the new color token pipeline (`skins.citizen.tokens.new`) — exactly one token module ships per request, and `<html>` gets the `citizen-v4` generation class.
+Version-scoped switch for the [preview channel](../contribute/preview-channel.md). Set it to the upcoming major release number to run that preview ahead of release. During the current cycle the number is `5`, which gives `<html>` the `citizen-v5` generation class. No feature is in preview yet.
 
 ```php [LocalSettings.php]
 $wgCitizenPreview = 0;
 ```
 
-**Values**: `0` (stable, default), `4` (preview Citizen 4). Any other value behaves like `0`, so a stale setting never enrolls the wiki in a later cycle.
+**Values**: `0` (stable, default), `5` (preview Citizen 5). Any other value behaves like `0`, so a stale setting never enrolls the wiki in a later cycle — `4`, from the Citizen 4 preview, now does nothing.
 
 The channel can also be toggled per-browser without editing `LocalSettings.php`:
 
-- Append `?citizenpreview=4` to any wiki URL to opt in for the current browser. The choice persists in a 24-hour cookie.
+- Append `?citizenpreview=5` to any wiki URL to opt in for the current browser. The choice persists in a 24-hour cookie.
 - Append `?citizenpreview=0` to opt back out.
 
 When neither the URL parameter nor the cookie is present, `$wgCitizenPreview` decides.
@@ -167,6 +146,8 @@ $wgCitizenEnableCJKFonts = false;
 ### `$wgCitizenEnablePreferences`
 
 Enables the user [preferences panel](/features/preferences), allowing visitors to customize their experience. The panel is extensible — admins can add custom preferences via on-wiki JSON, and gadgets can register their own options at runtime.
+
+When set to `false`, the header has no preferences button, and choices that visitors saved in the panel earlier are not applied. [Defaults set on-wiki](/features/preferences#defaults) still apply.
 
 ```php [LocalSettings.php]
 $wgCitizenEnablePreferences = true;
@@ -247,7 +228,7 @@ $wgCitizenEnableManifest = true;
 
 ### `$wgCitizenManifestOptions`
 
-Customizes the web app manifest, such as the app description, colors, icons, shortcuts, and screenshots.
+Sets members of the web app manifest, such as the app description, colors, icons, shortcuts, and screenshots. They replace the values Citizen generates.
 
 ::: details View default configuration
 

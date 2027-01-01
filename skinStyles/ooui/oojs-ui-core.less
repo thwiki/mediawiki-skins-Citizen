@@ -3,9 +3,9 @@
  *
  * SkinStyles for OOUI
  * Module: oojs-ui-core.styles
- * Version: v0.51.2
+ * Version: v0.54.2
  *
- * Date: 2025-01-08
+ * Date: 2026-12-17
  */
 
 @import '../../resources/variables.less';
@@ -39,8 +39,19 @@
 	border-radius: var( --border-radius-base );
 }
 
-.oo-ui-buttonElement-framed > .oo-ui-buttonElement-button {
-	border-radius: var( --border-radius-base );
+// OOUI colors these states with `--color-progressive--hover` / `--active`,
+// which are text colors and turn light in dark mode. A filled button needs
+// the theme-invariant background tokens to keep its label readable.
+.oo-ui-buttonElement-framed.oo-ui-widget-enabled.oo-ui-flaggedElement-primary.oo-ui-flaggedElement-progressive > .oo-ui-buttonElement-button {
+	&:hover {
+		background-color: var( --background-color-progressive--hover );
+		border-color: var( --background-color-progressive--hover );
+	}
+
+	&:active {
+		background-color: var( --background-color-progressive--active );
+		border-color: var( --background-color-progressive--active );
+	}
 }
 
 .oo-ui-actionFieldLayout .oo-ui-actionFieldLayout-input > .oo-ui-widget.oo-ui-textInputWidget > .oo-ui-inputWidget-input,
@@ -59,10 +70,6 @@
 
 .oo-ui-buttonGroupWidget {
 	border-radius: var( --border-radius-base );
-}
-
-.oo-ui-buttonGroupWidget .oo-ui-buttonElement-framed .oo-ui-buttonElement-button {
-	border-radius: 0;
 }
 
 .oo-ui-buttonGroupWidget .oo-ui-buttonElement-framed:first-child .oo-ui-buttonElement-button {
@@ -129,12 +136,6 @@
 .oo-ui-comboBoxInputWidget-php .oo-ui-inputWidget-input {
 	border-top-right-radius: var( --border-radius-base );
 	border-bottom-right-radius: var( --border-radius-base );
-}
-
-.oo-ui-comboBoxInputWidget-dropdownButton.oo-ui-indicatorElement .oo-ui-buttonElement-button,
-.oo-ui-comboBoxInputWidget-dropdownButton.oo-ui-indicatorElement .oo-ui-buttonElement-button:focus {
-	border-top-left-radius: 0;
-	border-bottom-left-radius: 0;
 }
 
 .oo-ui-selectFileInputWidget-dropTarget {

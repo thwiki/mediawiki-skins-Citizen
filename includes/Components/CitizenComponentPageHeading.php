@@ -7,16 +7,15 @@ namespace MediaWiki\Skins\Citizen\Components;
 use MediaWiki\Cache\GenderCache;
 use MediaWiki\Html\Html;
 use MediaWiki\Language\Language;
-use MediaWiki\Languages\LanguageConverterFactory;
+use MediaWiki\Language\LanguageConverterFactory;
+use MediaWiki\Language\MessageLocalizer;
 use MediaWiki\Output\OutputPage;
-use MediaWiki\Skin\SkinComponentUtils;
+use MediaWiki\Skin\Components\SkinComponentUtils;
 use MediaWiki\Title\Title;
+use MediaWiki\User\Registration\UserRegistrationLookup;
 use MediaWiki\User\User;
 use MediaWiki\User\UserFactory;
-use MediaWiki\User\UserIdentityLookup;
 use MediaWiki\Utils\MWTimestamp;
-use MessageLocalizer;
-use Wikimedia\IPUtils;
 
 /**
  * CitizenComponentPageHeading component
@@ -27,7 +26,7 @@ class CitizenComponentPageHeading implements CitizenComponent {
 	public function __construct(
 		private readonly UserFactory $userFactory,
 		private readonly GenderCache $genderCache,
-		private readonly UserIdentityLookup $userIdentityLookup,
+		private readonly UserRegistrationLookup $userRegistrationLookup,
 		private readonly LanguageConverterFactory $languageConverterFactory,
 		private readonly Language $lang,
 		private readonly MessageLocalizer $localizer,
@@ -38,24 +37,13 @@ class CitizenComponentPageHeading implements CitizenComponent {
 	}
 
 	/**
-	 * Return new User object based on username or IP address.
-	 * Based on MinervaNeue
-	 *
-	 * @return User|null
+	 * Return the registered user the page is about. Null for an IP address,
+	 * which has no account to describe.
 	 */
 	private function buildPageUserObject(): ?User {
-		$titleText = $this->title->getText();
+		$user = $this->userFactory->newFromName( $this->title->getText() );
 
-		if ( IPUtils::isIPAddress( $titleText ) ) {
-			return $this->userFactory->newFromName( $titleText );
-		}
-
-		$userIdentity = $this->userIdentityLookup->getUserIdentityByName( $titleText );
-		if ( $userIdentity && $userIdentity->isRegistered() ) {
-			return $this->userFactory->newFromId( $userIdentity->getId() );
-		}
-
-		return null;
+		return $user?->isRegistered() ? $user : null;
 	}
 
 	/**
@@ -145,7 +133,7 @@ class CitizenComponentPageHeading implements CitizenComponent {
 	 * @return string
 	 */
 	private function buildRegistrationDateTagline( User $user ): string {
-		$regDate = $user->getRegistration();
+		$regDate = $this->userRegistrationLookup->getRegistration( $user );
 		if ( !is_string( $regDate ) ) {
 			return '';
 		}

@@ -1,11 +1,9 @@
 const { computed, onMounted, onUnmounted, ref, watch } = require( 'vue' );
 
 /**
- * Tablet breakpoint from Codex design tokens.
- *
- * @see @max-width-breakpoint-tablet = calc( 1120px - 1px )
+ * Kept in step with @max-width-breakpoint-tablet
  */
-const TABLET_BREAKPOINT = 1119;
+const TABLET_BREAKPOINT = 1119.98;
 
 /**
  * Composable that determines whether a preference group should be visible
@@ -33,7 +31,7 @@ function useVisibility( condition, themeValue ) {
 
 	/**
 	 * The dark-theme condition resolves from the document's computed
-	 * `color-scheme` — set by both token pipelines and by any custom
+	 * `color-scheme` — set by the token module and by any custom
 	 * theme following the theme contract — so it holds for themes this
 	 * module has never heard of.
 	 */

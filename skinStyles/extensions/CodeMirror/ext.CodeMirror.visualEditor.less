@@ -1,0 +1,23 @@
+/*
+ * Citizen
+ *
+ * SkinStyles for Extension:CodeMirror
+ * Module: ext.CodeMirror.visualEditor
+ * Version: REL1_47 0cadfcd
+*/
+
+.ext-codemirror-wrapper .ve-ce-documentNode-codeEditor-webkit-hide {
+	&::selection,
+	& *::selection {
+		// The highlighted copy is drawn over this text. Citizen's selection color would
+		// show both, and its fill would hide the token colors.
+		-webkit-text-fill-color: transparent;
+		background-color: var( --background-color-progressive-subtle--hover );
+	}
+}
+
+// Link under the pointer while Ctrl or Cmd is held, which has to outrank the token
+// colors in codemirror.mediawiki.less
+html .ve-init-target .cm-mw-theme-default.cm-editor .cm-mw-ve-openLinkToken * {
+	color: var( --color-progressive--hover );
+}

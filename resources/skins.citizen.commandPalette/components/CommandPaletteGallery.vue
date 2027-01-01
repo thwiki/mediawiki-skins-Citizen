@@ -41,6 +41,7 @@
 <script>
 const { defineComponent, ref } = require( 'vue' );
 const CommandPaletteGalleryItem = require( './CommandPaletteGalleryItem.vue' );
+const pickProps = require( '../utils/pickProps.js' );
 
 // @vue/component
 module.exports = exports = defineComponent( {
@@ -82,7 +83,7 @@ module.exports = exports = defineComponent( {
 
 		function getItemBindings( galleryItem, index ) {
 			return {
-				...galleryItem,
+				...pickProps( galleryItem, CommandPaletteGalleryItem ),
 				active: galleryItem.id === activeItemId.value,
 				highlighted: index === props.highlightedItemIndex,
 				id: String( galleryItem.id )

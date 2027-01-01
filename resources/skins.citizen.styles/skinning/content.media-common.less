@@ -2,7 +2,7 @@
  * Citizen
  *
  * Module: mediawiki.skinning.content.media-common
- * Version: REL1_43
+ * Version: REL1_47
  */
 
 @import '../../mixins.less';
@@ -12,11 +12,6 @@ figure[ typeof~='mw:File' ],
 figure[ typeof~='mw:File/Frameless' ],
 figure[ typeof~='mw:File/Thumb' ],
 figure[ typeof~='mw:File/Frame' ] {
-	&.mw-halign-none {
-		float: none;
-		clear: none;
-	}
-
 	&.mw-halign-center {
 		margin-inline: auto;
 		text-align: center;
@@ -60,7 +55,6 @@ figure[ typeof~='mw:File/Frame' ] {
 }
 
 // Inline media items
-// img is needed for 1.39 compat, change to .mw-file-element later
 .mw-file-element {
 	.mw-valign-middle & {
 		vertical-align: middle;
@@ -129,11 +123,16 @@ figure[ typeof~='mw:File/Frame' ] {
 			margin-left: 0;
 		}
 
+		&.mw-halign-none {
+			float: none;
+			clear: none;
+			margin-inline: 0;
+		}
+
 		&.mw-halign-center {
 			float: none;
 			clear: both;
 			margin-inline: auto;
-			text-align: center;
 		}
 	}
 }

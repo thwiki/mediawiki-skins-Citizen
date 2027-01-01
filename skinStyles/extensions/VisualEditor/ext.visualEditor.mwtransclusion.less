@@ -3,7 +3,7 @@
  *
  * SkinStyles for Extension:VisualEditor
  * Module: ext.visualEditor.mwtransclusion
- * Version: REL1_43
+ * Version: REL1_47 f7dc97d
 */
 
 @import 'mediawiki.skin.variables.less';
@@ -17,6 +17,10 @@
 .ve-ui-mwParameterPage {
 	&-label {
 		font-weight: var( --font-weight-semi-bold );
+	}
+
+	&-undocumentedLabel {
+		color: var( --color-subtle );
 	}
 
 	&-doc-required,
@@ -52,8 +56,8 @@
 			.cdx-mixin-css-icon-background-image( @cdx-icon-alert, var( --color-icon-warning ) );
 		}
 
-		/* Only the v4 warning token is dark enough to set text in */
-		:root.citizen-v4 & {
+		/* The warning token is dark enough to set text in */
+		:root & {
 			color: var( --color-warning );
 
 			&::before {

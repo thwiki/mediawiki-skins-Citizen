@@ -11,6 +11,7 @@ function deferredTasks( { document, window, mw, navigator, HTMLScriptElement } )
 	const { createSpeculationRules } = require( './speculationRules.js' );
 	const { createServiceWorker } = require( './serviceWorker.js' );
 	const { createPerformanceMode } = require( './performance.js' );
+	const { createLoadingIndicator } = require( './loadingIndicator.js' );
 
 	createSpeculationRules( { document, mw, HTMLScriptElement } ).init();
 	createServiceWorker( { mw, navigator } ).register();
@@ -19,15 +20,7 @@ function deferredTasks( { document, window, mw, navigator, HTMLScriptElement } )
 	// off for capable devices can safely wait for idle.
 	createPerformanceMode( { document, mw } ).init();
 
-	window.addEventListener( 'beforeunload', () => {
-		// Set up loading indicator
-		document.documentElement.classList.add( 'citizen-loading' );
-	}, false );
-
-	// Remove loading indicator once the page is unloaded/hidden
-	window.addEventListener( 'pagehide', () => {
-		document.documentElement.classList.remove( 'citizen-loading' );
-	} );
+	createLoadingIndicator( { document, window } ).init();
 
 	document.documentElement.classList.add( 'citizen-animations-ready' );
 }
@@ -50,21 +43,17 @@ function initBodyContent(
 	const
 		{ createSections } = require( './sections.js' ),
 		overflowElements = require( './overflowElements/index.js' ),
-		{ createContentEnhancements } = require( './contentEnhancements.js' ),
 		initCustomScroll = require( './scrollNotice.js' ),
 		config = require( './config.json' );
 
 	// Collapsable sections
-	createSections( { document, bodyContent } ).init();
+	createSections( { document, bodyContent, mw } ).init();
 	// Overflow element enhancements
 	overflowElements.init( {
 		document, window, mw, IntersectionObserver, ResizeObserver,
 		bodyContent, config
 	} );
-	// Content enhancements
-	createContentEnhancements( { document, bodyContent } ).init();
-
-	// scroll notice init
+	// scroll notice init (THBWiki)
 	initCustomScroll( bodyContent );
 }
 
@@ -80,15 +69,22 @@ function main( window ) {
 		config = require( './config.json' ),
 		{ createNotifications } = require( './notifications.js' ),
 		search = require( './search.js' ),
-		dropdown = require( './dropdown.js' ),
+		{ createSiteColumn } = require( './siteColumn.js' ),
+		{ createMainMenu } = require( './mainMenu.js' ),
+		clientPrefs = require( '../skins.citizen.preferences/clientPrefs.polyfill.js' ),
 		{ createLastModified } = require( './lastModified.js' ),
-		{ createPageAside } = require( './pageAside.js' ),
+		{ createPanels } = require( './panels.js' ),
 		{ createShare } = require( './share.js' ),
 		setupObservers = require( './setupObservers.js' ),
 		deferUntilFrame = require( './deferUntilFrame.js' ),
 		{ createPageTools } = require( './pageTools.js' ),
+		{ forwardClick } = require( './standIns.js' ),
+		popoverCards = require( './popoverCards.js' ),
+		portlets = require( './portlets.js' ),
+		{ createTooltips } = require( './tooltips.js' ),
 		{ createPreferences } = require( './preferences.js' ),
-		{ createCommandPalette } = require( './commandPalette.js' );
+		{ createCommandPalette } = require( './commandPalette.js' ),
+		{ createContentEnhancements } = require( './contentEnhancements.js' );
 
 	// Taken before the palette can save a go note, so the landing check below
 	// can tell a note this page saved from one the page before it saved.
@@ -103,7 +99,11 @@ function main( window ) {
 		recordGoLanding( { mw, performance: window.performance, pageStart } );
 	}, { timeout: 3000 } );
 
-	search.init( { window, document, triggerOpen: commandPalette.triggerOpen } );
+	search.init( {
+		window, document, triggerOpen: commandPalette.triggerOpen,
+		preferencesChanged: config.wgCitizenEnablePreferences === true ?
+			mw.hook( 'citizen.preferences.changed' ) : undefined
+	} );
 	createNotifications( { document, mw } ).init();
 	// Observer setup reads geometry (getComputedStyle, full heading sweep).
 	// Wait two frames so the reads hit the clean layout left by the first
@@ -112,10 +112,29 @@ function main( window ) {
 	deferUntilFrame( () => {
 		setupObservers.init( { document, window, mw, IntersectionObserver } );
 	}, 2 );
-	dropdown.init( { document, window } );
+	portlets.init( { document, mw } );
+	// Before the site column, which takes popovertarget off its button on wide windows
+	popoverCards.init( { document, window } );
+	createTooltips( { document, window } ).init();
+	document.querySelector( '.citizen-dock' )?.addEventListener(
+		'click',
+		( event ) => forwardClick( /** @type {MouseEvent} */ ( event ), document )
+	);
+	const mainMenu = createMainMenu( { document, window, mw } );
+	mainMenu.init();
+	createSiteColumn( {
+		document, window, clientPrefs: clientPrefs(), onUndock: mainMenu.closeAll
+	} ).init();
 	createPageTools( { document, window } ).init();
+	// A save in VisualEditor can end on the latest revision without a reload
+	mw.hook( 've.deactivationComplete' ).add( () => {
+		if ( !document.querySelector( '.diff, .mw-revision' ) ) {
+			document.getElementById( 'ca-view' )?.classList.remove( 'citizen-view-latest' );
+		}
+	} );
 	createLastModified( { document, Intl } ).init();
-	createPageAside( { document, mw } ).init();
+	createPanels( { document, mw } ).init();
+	createContentEnhancements( { document, mw } ).init();
 	createShare( {
 		document,
 		window,

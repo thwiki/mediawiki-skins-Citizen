@@ -1,52 +1,53 @@
 /*
- * Citizen - SRF Filtered Base
- * https://starcitizen.tools
+ * Citizen
+ *
+ * SkinStyles for Extension:SemanticResultFormats
+ * Module: ext.srf.filtered
+ * Version: master (eb9e0d7)
+ *
+ * Date: 2026-12-30
 */
 
-@import '../../../../resources/variables.less';
+.filtered {
+	.filtered-filters {
+		border: var( --border-width-base ) solid var( --border-color-base );
 
-.skin-theme-clientpref-night {
-	.filtered {
-		.filtered-filters {
-			border: var( --border-width-base ) solid @dark-bg-50;
+		.filtered-filter {
+			.filtered-filter-label {
+				background: var( --color-surface-0 );
+			}
 
-			.filtered-filter {
-				.filtered-filter-label {
+			.filtered-filter-onoff {
+				&::before {
 					background: var( --color-surface-0 );
-				}
-
-				.filtered-filter-onoff {
-					&::before {
-						background: var( --color-surface-0 );
-					}
-				}
-
-				.filtered-filter-collapse::before {
-					background-color: var( --color-surface-0 );
 				}
 			}
 
-			.filtered-filter-spinner {
-				background: var( --color-surface-0 );
+			.filtered-filter-collapse::before {
+				background-color: var( --color-surface-0 );
 			}
 		}
 
-		.filtered-views {
-			border: var( --border-width-base ) solid @dark-bg-50;
+		.filtered-filter-spinner {
+			background: var( --color-surface-0 );
+		}
+	}
 
-			.filtered-views-selectors-container {
-				border-bottom: var( --border-width-base ) solid @dark-bg-50;
+	.filtered-views {
+		border: var( --border-width-base ) solid var( --border-color-base );
 
-				.filtered-view-selector {
-					border-right: var( --border-width-base ) solid @dark-bg-50;
+		.filtered-views-selectors-container {
+			border-bottom: var( --border-width-base ) solid var( --border-color-base );
 
-					&.selected {
-						background-color: @dark-bg-10;
-					}
+			.filtered-view-selector {
+				border-right: var( --border-width-base ) solid var( --border-color-base );
 
-					&.active {
-						background-color: @dark-bg-20;
-					}
+				&.selected {
+					background-color: var( --color-surface-1 );
+				}
+
+				&.active {
+					background-color: var( --color-surface-2 );
 				}
 			}
 		}

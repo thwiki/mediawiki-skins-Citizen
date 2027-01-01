@@ -5,7 +5,13 @@ description: A keyboard-driven palette for jumping to pages, running actions, an
 
 # Command palette
 
-The command palette is a keyboard-driven launcher for the wiki. Press `/` to see all available entries, or just start typing to search.
+The command palette is a keyboard-driven launcher for the wiki. Open it with <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘K</kbd> on macOS), then just start typing to search. With the input empty and no mode active, type <kbd>/</kbd> to list up to ten modes and commands, or <kbd>?</kbd> to browse them all.
+
+To close it, press <kbd>Esc</kbd> or click outside it. On a touch screen, tap the back arrow at the start of the search field.
+
+If your wiki has a [preferences panel](./preferences.md), you can turn off **Slash shortcut** under **Behavior**. The other shortcuts and the search button still open the palette, and <kbd>/</kbd> still lists modes and commands inside it.
+
+If you run a wiki without the panel, you can turn the shortcut off by setting the [on-wiki default](./preferences.md#defaults) for `citizen-feature-search-shortcut` to `"0"`.
 
 ## How it works
 
@@ -18,7 +24,7 @@ The palette has two kinds of entries:
 
 | Trigger | Alias | Type | Description |
 | :--- | :--- | :--- | :--- |
-| `/` | - | - | Show all available modes and commands. |
+| `/` | - | - | List up to ten modes and commands. |
 | `/ns:` | `:` | Mode | Browse and select a namespace. |
 | `/action:` | `>` | Mode | Search for actions and special pages. |
 | `/user:` | `@` | Mode | Search for a user. |
@@ -94,7 +100,7 @@ The category mode helps you find a category and see what's inside it. Open it wi
 
 - **An empty input** shows the current page's categories — a quick way to see what this article belongs to without scrolling to the bottom of the page.
 - **Type a query** to search every category on the wiki by name.
-- **Pick a category** to step inside. The header turns into a breadcrumb (e.g. `Categories / Animals / Mammals`), and the list shows the category's subcategories first, then its pages. Keep typing to filter what's at the current level.
+- **Pick a category** to step inside. The header turns into a breadcrumb (e.g. `Categories / Animals / Mammals`), and the list shows the category's subcategories first, then its pages. An empty input shows the first page of members. Keep typing to filter the members at the current level, including pages past that first page. In very large categories, filtering covers the first 5,000 members. It shows up to 50 matches at a time.
 - **<kbd>Backspace</kbd> on an empty input** backs out one level. At the top, <kbd>Backspace</kbd> closes the mode and returns `#` to the input as plain text.
 - **Each result has action buttons** on the right — focus them with <kbd>→</kbd>. Categories offer **View** (the actual `Category:` page) and **Edit**; pages offer **Edit**.
 
@@ -210,7 +216,7 @@ Every entry must have at minimum an `id`, `triggers`, and `description`. If the 
 | `compactResults` | `boolean` | No | Render results in a denser layout — a small icon instead of a thumbnail and the description inline beside the label. Use this for command-style modes whose items don't have real thumbnail images. Ignored in gallery layout. Modes only. |
 | `debounceMs` | `number` | No | How long to wait after a keystroke before calling `getResults`, in milliseconds. Defaults to `120`. Use `0` for a mode that filters locally and has no request to wait for. Modes only. |
 | `layout` | `'list' \| 'gallery'` | No | Result layout. `'list'` (default) renders a vertical list. `'gallery'` renders a tiled grid for thumbnail-driven content like media browsers, and widens the palette to fit. Modes only. |
-| `getResults` | `function` | No | `(subQuery, signal?, tokens?, modeContext?) => Promise<Array>` — if provided, this entry is a mode. The optional fourth argument is the current [mode context](#mode-context) stack. `signal` is honoured by `mw.Api` on MediaWiki 1.44+ and ignored on 1.43. |
+| `getResults` | `function` | No | `(subQuery, signal?, tokens?, modeContext?) => Promise<Array>` — if provided, this entry is a mode. The optional fourth argument is the current [mode context](#mode-context) stack. Pass `signal` to `mw.Api` to abort a superseded request. |
 | `getItemDetail` | `function` | No | `(item, signal?) => Promise<Object>` — lazy detail-pane data for the highlighted item. Use this when the detail is too heavy to compute for every item upfront (the file mode uses it for image metadata and licensing). Modes only. |
 | `onResultSelect` | `function` | No | `(item) => { action, payload }` — handles selection of a result item. |
 | `headerLabel` | `function` | No | `(modeContext) => string \| null` — replaces the input placeholder with a custom label. Return `null` to fall back to the regular placeholder — useful for showing a breadcrumb only when the mode is drilled in. Typically used with [mode context](#mode-context). Modes only. |
@@ -454,7 +460,7 @@ If you have custom commands registered with the previous API, you'll need to upd
 - The `onCommandSelect` property has been renamed to `onResultSelect`
 - The `type` property on the command object is no longer needed (set it on individual result items instead)
 
-The old hook name still works but will log a deprecation warning. Please migrate to the new name.
+Citizen 4 removed the old hook name, so a command registered through it no longer appears.
 
 **Before:**
 

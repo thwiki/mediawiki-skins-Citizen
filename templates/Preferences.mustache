@@ -3,17 +3,16 @@
 	string msg-citizen-preferences-load-error Message shown when the preferences module fails to load.
 	string msg-citizen-preferences-load-retry Label of the retry button shown alongside the load error.
 }}
-<div class="citizen-preferences-dropdown citizen-header__item citizen-dropdown">
-	<details id="citizen-preferences-details" class="citizen-dropdown-details">
-		<summary
-			class="citizen-dropdown-summary citizen-cdx-button--size-large cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only"
-			title="{{msg-citizen-preferences-toggle}}"
-			aria-details="citizen-preferences-dropdown__card">
-			<span class="citizen-ui-icon mw-ui-icon-wikimedia-configure"></span>
-			<span>{{msg-citizen-preferences-toggle}}</span>
-		</summary>
-	</details>
-	<div id="citizen-preferences-dropdown__card" class="citizen-menu__card">
+<div class="citizen-preferences-dropdown citizen-header__item">
+	<button
+		type="button"
+		class="citizen-cdx-button--size-large cdx-button cdx-button--weight-quiet cdx-button--icon-only"
+		popovertarget="citizen-preferences-dropdown__card"
+		title="{{msg-citizen-preferences-toggle}}">
+		<span class="citizen-ui-icon mw-ui-icon-wikimedia-configure"></span>
+		<span>{{msg-citizen-preferences-toggle}}</span>
+	</button>
+	<div id="citizen-preferences-dropdown__card" popover class="citizen-menu__card">
 		<div class="citizen-menu__card-content">
 			<div id="citizen-preferences-content" class="citizen-preferences">
 				<div class="citizen-preferences-skeleton" role="status" aria-busy="true" aria-live="polite">

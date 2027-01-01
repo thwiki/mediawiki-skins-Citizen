@@ -4,19 +4,19 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Skins\Citizen;
 
-use BadMethodCallException;
 use MediaWiki\Cache\GenderCache;
 use MediaWiki\Config\Config;
-use MediaWiki\Languages\LanguageConverterFactory;
-use MediaWiki\Languages\LanguageNameUtils;
-use MediaWiki\MainConfigNames;
-use MediaWiki\MediaWikiServices;
+use MediaWiki\Language\LanguageConverterFactory;
+use MediaWiki\Language\LanguageNameUtils;
 use MediaWiki\Output\OutputPage;
+use MediaWiki\Parser\ParserOutputFlags;
 use MediaWiki\Permissions\PermissionManager;
-use MediaWiki\Skins\Citizen\Components\CitizenAsidePanelDeclared;
+use MediaWiki\Skin\SkinMustache;
+use MediaWiki\Skin\SkinTemplate;
 use MediaWiki\Skins\Citizen\Components\CitizenAsidePanelLastModified;
 use MediaWiki\Skins\Citizen\Components\CitizenAsidePanelTableOfContents;
 use MediaWiki\Skins\Citizen\Components\CitizenComponentBodyContent;
+use MediaWiki\Skins\Citizen\Components\CitizenComponentDock;
 use MediaWiki\Skins\Citizen\Components\CitizenComponentFooter;
 use MediaWiki\Skins\Citizen\Components\CitizenComponentMainMenu;
 use MediaWiki\Skins\Citizen\Components\CitizenComponentPageAside;
@@ -27,16 +27,15 @@ use MediaWiki\Skins\Citizen\Components\CitizenComponentSiteStats;
 use MediaWiki\Skins\Citizen\Components\CitizenComponentStickyHeader;
 use MediaWiki\Skins\Citizen\Components\CitizenComponentUserInfo;
 use MediaWiki\Skins\Citizen\Menu\NavigationMenuTransformer;
+use MediaWiki\Skins\Citizen\Menu\PageActions;
+use MediaWiki\Skins\Citizen\Menu\SiteColumnMenu;
 use MediaWiki\SpecialPage\SpecialPageFactory;
 use MediaWiki\Title\Title;
+use MediaWiki\User\Registration\UserRegistrationLookup;
 use MediaWiki\User\TempUser\TempUserConfig;
 use MediaWiki\User\UserFactory;
 use MediaWiki\User\UserGroupManager;
-use MediaWiki\User\UserIdentityLookup;
-use MediaWiki\Utils\UrlUtils;
 use MobileContext;
-use SkinMustache;
-use SkinTemplate;
 
 /**
  * Skin subclass for Citizen
@@ -44,20 +43,16 @@ use SkinTemplate;
  */
 class SkinCitizen extends SkinMustache {
 
-	private const CLIENTPREFS_THEME_MAP = [
-		'auto' => 'os',
-		'light' => 'day',
-		'dark' => 'night'
-	];
-
 	private const DEFAULT_CLIENT_PREFS = [
 		'skin-theme' => 'os',
 		'citizen-feature-autohide-navigation' => '1',
 		'citizen-feature-image-dimming' => '0',
-		'citizen-feature-pure-black' => '0',
 		'citizen-feature-custom-font-size' => 'standard',
 		'citizen-feature-custom-width' => 'standard',
 		'citizen-feature-performance-mode' => '1',
+		'citizen-feature-search-shortcut' => '1',
+		// Whether the site column is docked on wide windows; toggled by its button
+		'citizen-feature-site-column-open' => '0',
 	];
 
 	private const OPTIONAL_FONT_MODULES = [
@@ -81,6 +76,15 @@ class SkinCitizen extends SkinMustache {
 	private ?array $notificationData = null;
 
 	/**
+	 * Sections from MediaWiki:Citizen-main-menu.json, read once per request
+	 * because both the sidebar and the main menu need them. False until read,
+	 * null when the wiki declares no menu there.
+	 *
+	 * @var array<string, array{label: string, items: list<array>}>|false|null
+	 */
+	private array|false|null $siteColumnMenuSections = false;
+
+	/**
 	 * Overrides template, styles and scripts module
 	 *
 	 * @inheritDoc
@@ -88,14 +92,13 @@ class SkinCitizen extends SkinMustache {
 	public function __construct(
 		private readonly UserFactory $userFactory,
 		private readonly GenderCache $genderCache,
-		private readonly UserIdentityLookup $userIdentityLookup,
 		private readonly LanguageConverterFactory $languageConverterFactory,
 		private readonly LanguageNameUtils $languageNameUtils,
 		private readonly PermissionManager $permissionManager,
 		private readonly UserGroupManager $userGroupManager,
-		private readonly UrlUtils $urlUtils,
 		private readonly TempUserConfig $tempUserConfig,
 		private readonly SpecialPageFactory $specialPageFactory,
+		private readonly UserRegistrationLookup $userRegistrationLookup,
 		// @phan-suppress-next-line PhanUndeclaredTypeParameter,PhanUndeclaredTypeProperty
 		private readonly ?MobileContext $mfContext,
 		array $options = []
@@ -119,7 +122,7 @@ class SkinCitizen extends SkinMustache {
 	 */
 	public function initPage( OutputPage $out ): void {
 		parent::initPage( $out );
-		$this->addMetadata( $out, $this->getConfig() );
+		$out->addMeta( 'theme-color', $this->getConfig()->get( 'CitizenThemeColor' ) );
 	}
 
 	/**
@@ -131,30 +134,8 @@ class SkinCitizen extends SkinMustache {
 		$classes = [];
 
 		// Default client preferences: on-wiki JSON defaults override the
-		// built-in values; the deprecated $wgCitizenThemeDefault sits
-		// between them for skin-theme only.
+		// built-in values.
 		$defaults = self::DEFAULT_CLIENT_PREFS;
-
-		// citizen-v4-remove — $wgCitizenThemeDefault is deprecated in
-		// favor of the skin-theme `default` in
-		// MediaWiki:Citizen-preferences.json. At the 4.0 flip delete this
-		// block, CLIENTPREFS_THEME_MAP, the ThemeDefault entry in
-		// skin.json and its section in docs/src/config/index.md. Nothing
-		// else needs adding: the `skin-theme` entry in
-		// DEFAULT_CLIENT_PREFS keeps serving the terminal fallback once
-		// this block is gone, matching init.js's `|| 'os'`.
-		$theme = $config->get( 'CitizenThemeDefault' );
-		if ( isset( self::CLIENTPREFS_THEME_MAP[$theme] ) ) {
-			$defaults['skin-theme'] = self::CLIENTPREFS_THEME_MAP[$theme];
-		} elseif ( is_string( $theme ) && preg_match( '/^[a-zA-Z0-9]+$/', $theme ) === 1 ) {
-			// Theme values outside the legacy vocabulary — 'black' or a
-			// wiki-defined theme — map straight to their clientpref class.
-			// The charset mirrors the clientprefs value validation in
-			// MediaWiki core (isValidFeatureValue in mediawiki.user.js);
-			// keep the two in sync.
-			$defaults['skin-theme'] = $theme;
-		}
-
 		foreach ( $this->getOnWikiDefaults() as $feature => $value ) {
 			$defaults[$feature] = $value;
 		}
@@ -221,7 +202,6 @@ class SkinCitizen extends SkinMustache {
 	 */
 	public function getTemplateData(): array {
 		$parentData = parent::getTemplateData();
-		self::polyfillFooterPortlets( $parentData );
 
 		$config = $this->getConfig();
 		$localizer = $this->getContext();
@@ -234,32 +214,39 @@ class SkinCitizen extends SkinMustache {
 			$parentData['data-portlets-sidebar']
 		);
 
-		// Scope matches the .page-Main_Page.action-view main-page styles.
+		// Scope matches the .citizen-is-mainpage main-page styles.
 		// skin.mustache renders the page header after the content on the main
 		// page so its bottom placement holds from the first streamed paint.
 		$isMainPageView = $title->isMainPage() && $this->getActionName() === 'view';
 
-		// Held in a variable because two decisions need it: the aside renders it
-		// as a panel, and the scroll spy is queued only when it has sections.
+		// @phan-suppress-next-line SecurityCheck-XSS Section lines are pre-escaped HTML from the parser
 		$tocPanel = new CitizenAsidePanelTableOfContents(
 			$parentData['data-toc'] ?? [],
 			$localizer,
 			$config
 		);
-		// Captured before the loop below runs the panel's getTemplateData(),
+		// The column is worth its width only with the outline in it, which stays
+		// in view: the other panels alone are blank below the first screen.
+		// The main page is a single-column layout of its own.
+		// Decided before the loop below runs the panel's getTemplateData(),
 		// which decorates the section list in place. Asking afterwards reads
 		// mutated state and only happens to give the same answer.
-		$tocHasContent = $tocPanel->hasContent();
+		$isAsideEnabled = !$isMainPageView && $tocPanel->hasContent();
+
+		$menuSections = $this->getSiteColumnMenuSections() ?? [];
+		// The markup only names the menu's icons; their images come in a stylesheet
+		if ( SiteColumnMenu::getIcons( $menuSections ) !== [] ) {
+			$out->addModuleStyles( [ 'skins.citizen.menuIcons' ] );
+		}
 
 		$components = [
-			'data-footer' => new CitizenComponentFooter(
+			'data-footer' => new CitizenComponentFooter( $localizer ),
+			'data-main-menu' => new CitizenComponentMainMenu(
+				$sidebar,
 				$localizer,
-				[
-					'data-footer-places' => $parentData['data-portlets']['data-footer-places'] ?? [],
-					'data-footer-icons' => $parentData['data-portlets']['data-footer-icons'] ?? [],
-				]
+				$menuSections,
+				$title->getPrefixedDBkey()
 			),
-			'data-main-menu' => new CitizenComponentMainMenu( $sidebar ),
 			'data-page-footer' => new CitizenComponentPageFooter(
 				$localizer,
 				$parentData['data-portlets']['data-footer-info'] ?? []
@@ -267,7 +254,7 @@ class SkinCitizen extends SkinMustache {
 			'data-page-heading' => new CitizenComponentPageHeading(
 				$this->userFactory,
 				$this->genderCache,
-				$this->userIdentityLookup,
+				$this->userRegistrationLookup,
 				$this->languageConverterFactory,
 				$lang,
 				$localizer,
@@ -275,7 +262,6 @@ class SkinCitizen extends SkinMustache {
 				$title,
 				$parentData['html-title-heading']
 			),
-			// Built-ins first: the container keeps the first panel with an id.
 			'data-page-aside' => new CitizenComponentPageAside( [
 				new CitizenAsidePanelLastModified(
 					$localizer,
@@ -283,8 +269,6 @@ class SkinCitizen extends SkinMustache {
 					$parentData['data-last-modified']
 				),
 				$tocPanel,
-				// The main page never renders the aside, so it skips the read.
-				...( $isMainPageView ? [] : $this->getDeclaredAsidePanels() ),
 			] ),
 			'data-page-tools' => new CitizenComponentPageTools(
 				$config,
@@ -309,14 +293,10 @@ class SkinCitizen extends SkinMustache {
 				$lang,
 				$localizer,
 				$user,
+				$this->userRegistrationLookup,
 				$this->tempUserConfig,
-				$parentData['data-portlets']['data-user-page']
-			),
-			'data-sticky-header' => new CitizenComponentStickyHeader(
-				visualEditorTabPositionFirst: $this->isVisualEditorTabPositionFirst(
-					$parentData['data-portlets']['data-views']
-				),
-				enableShare: $config->get( 'CitizenEnableShare' ) && $title->exists() && $title->isContentPage()
+				$parentData['data-portlets']['data-user-page'],
+				$parentData['data-portlets']['data-' . NavigationMenuTransformer::ACCOUNT_MENU]['html-items'] ?? ''
 			),
 			'data-body-content' => new CitizenComponentBodyContent(
 				$parentData['html-body-content'],
@@ -335,46 +315,64 @@ class SkinCitizen extends SkinMustache {
 		// place of the enriched one.
 		unset( $parentData['data-toc'] );
 
-		// TODO: Pass tagline through the component instead of reaching across template data
-		$parentData['data-sticky-header']['html-sticky-header-tagline'] =
-			$this->prepareStickyHeaderTagline( $parentData['data-page-heading']['html-tagline'] );
-
-		// TODO: Pass the home icon through the component instead of injecting into logos data
-		$parentData['data-logos']['icon-home'] = 'home';
+		$pageActions = new PageActions(
+			$parentData['data-page-tools'],
+			array_merge(
+				$parentData['data-portlets']['data-views']['array-items'] ?? [],
+				$parentData['data-portlets']['data-associated-pages']['array-items'] ?? []
+			)
+		);
+		$stickyHeader = new CitizenComponentStickyHeader( $pageActions );
+		$parentData['data-sticky-header'] = $stickyHeader->getTemplateData();
 
 		// Returned by NavigationMenuTransformer while the navigation menus were
 		// built (inside parent::getTemplateData above). Drives the
 		// notifications dropdown in Header.mustache.
 		$parentData['data-notifications'] = $this->notificationData;
 
+		$parentData['preferences-enabled'] = $config->get( 'CitizenEnablePreferences' ) === true;
+
 		$parentData['is-mainpage'] = $isMainPageView;
 
-		// Core has no message for the associated-pages menu, so SkinComponentMenu
-		// falls back to the raw menu name (T252727) and the heading reads
-		// "associated-pages". Nobody saw that while the heading was
-		// screen-reader-only in the bar; it is a visible row heading once the
-		// menu moves into the overflow card. Matched on the fallback rather than
-		// set outright, so a message added upstream would win.
-		if ( ( $parentData['data-portlets']['data-associated-pages']['label'] ?? null ) === 'associated-pages' ) {
-			$parentData['data-portlets']['data-associated-pages']['label'] =
-				$this->msg( 'citizen-page-associated-pages' )->text();
+		// SkinComponentMenu falls back to the raw menu name (T252727). Replace
+		// only that fallback so labels supplied by core or the wiki still win.
+		$menuLabels = [
+			'associated-pages' => 'citizen-page-associated-pages',
+			'user-interface-preferences' => 'citizen-preferences-section-appearance',
+		];
+		foreach ( $menuLabels as $name => $message ) {
+			if ( ( $parentData['data-portlets']["data-$name"]['label'] ?? null ) === $name ) {
+				$parentData['data-portlets']["data-$name"]['label'] = $this->msg( $message )->text();
+			}
 		}
 
-		// The column is worth its width only when something in it stays in
-		// view: a column of flow panels alone is blank below the first screen.
-		// The main page is a single-column layout of its own.
-		$parentData['aside-enabled'] = !$isMainPageView
-			&& $parentData['data-page-aside']['has-sticky-panels'];
+		// Core's static page-Main_Page class also lands on any page titled
+		// Main_Page, which is an ordinary page once the main page is localised.
+		if ( $isMainPageView ) {
+			$out->addBodyClasses( 'citizen-is-mainpage' );
+		}
 
-		if ( $parentData['aside-enabled'] ) {
+		$parentData['aside-enabled'] = $isAsideEnabled;
+
+		$dock = new CitizenComponentDock(
+			match ( true ) {
+				$isAsideEnabled => CitizenComponentDock::START_TOC,
+				// The link shows once the page title is scrolled past, which the main
+				// page and the edit form never report: their styles hide the sentinel.
+				$isMainPageView, $this->getActionName() === 'edit' => null,
+				default => CitizenComponentDock::START_BACK_TO_TOP,
+			},
+			$parentData['data-page-tools'],
+			$pageActions
+		);
+		$parentData['data-dock'] = $dock->getTemplateData();
+
+		if ( $isAsideEnabled ) {
 			// This body class depends on template data so it can't move to
 			// getHtmlElementAttributes(). Safe here because getTemplateData()
 			// only runs for the active rendering skin.
 			$out->addBodyClasses( 'citizen-page-aside-enabled' );
-
-			if ( $tocHasContent ) {
-				$out->addModules( [ 'skins.citizen.toc' ] );
-			}
+			$out->addModules( [ 'skins.citizen.toc' ] );
 		}
 
 		return $parentData;
@@ -387,51 +385,36 @@ class SkinCitizen extends SkinMustache {
 	 * @return array [ $sidebar, $pageToolsMenu ]
 	 */
 	private function extractPageToolsFromSidebar( array $sidebar ): array {
-		$restPortlets = $sidebar[ 'array-portlets-rest' ] ?? [];
+		// Core keeps the first menu apart from the rest, and the toolbox can be either
+		$portlets = [ $sidebar['data-portlets-first'], ...$sidebar['array-portlets-rest'] ];
 		$pageToolsMenu = [];
 		$toolboxMenuIndex = array_search(
 			CitizenComponentPageTools::TOOLBOX_ID,
-			array_column(
-				$restPortlets,
-				'id'
-			)
+			array_column( $portlets, 'id' )
 		);
 
 		if ( $toolboxMenuIndex !== false ) {
-			$pageToolsMenu = array_splice( $restPortlets, $toolboxMenuIndex, 1 );
-			$sidebar['array-portlets-rest'] = $restPortlets;
+			$pageToolsMenu = array_splice( $portlets, $toolboxMenuIndex, 1 );
+			$sidebar = [
+				'data-portlets-first' => array_shift( $portlets ),
+				'array-portlets-rest' => $portlets,
+			];
 		}
 
 		return [ $sidebar, $pageToolsMenu ];
 	}
 
 	/**
-	 * Check whether Visual Editor Tab Position is first
-	 * From Vector 2022
-	 */
-	private function isVisualEditorTabPositionFirst( array $dataViews ): bool {
-		foreach ( $dataViews[ 'array-items' ] as $item ) {
-			if ( $item[ 'name' ] === 've-edit' ) {
-				return true;
-			}
-			if ( $item[ 'name' ] === 'edit' ) {
-				return false;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Check if collapsible sections should be made
+	 * Whether the skin should wrap the sections itself at render time
 	 */
 	private function shouldMakeSections( Config $config, Title $title ): bool {
-		if (
-			$config->get( 'CitizenEnableCollapsibleSections' ) === false ||
-			!$title->canExist() ||
-			$title->isMainPage() ||
-			!$title->isContentPage() ||
-			$title->getContentModel() !== CONTENT_MODEL_WIKITEXT
-		) {
+		if ( !CollapsibleSections::appliesTo( $config, $title ) ) {
+			return false;
+		}
+
+		// Core already wrapped the section contents in post-processing, at
+		// ArticleHooks' request; that HTML comes from the post-processing cache.
+		if ( $this->getOutput()->getOutputFlag( ParserOutputFlags::COLLAPSIBLE_SECTIONS ) ) {
 			return false;
 		}
 
@@ -446,86 +429,60 @@ class SkinCitizen extends SkinMustache {
 	 * @return array<string, string> feature name => default value
 	 */
 	private function getOnWikiDefaults(): array {
-		$data = $this->readOnWikiJsonPerView( PreferencesConfigProvider::PAGE_NAME );
+		$data = MessageCacheJsonReader::newFromServices()->read( PreferencesConfigProvider::PAGE_NAME );
 		return $data === null ? [] : PreferencesConfigProvider::extractDefaults( $data );
 	}
 
 	/**
-	 * Panels the wiki declares in MediaWiki:Citizen-page-aside.json.
+	 * A menu in MediaWiki:Citizen-main-menu.json takes the place of
+	 * MediaWiki:Sidebar's, so the sidebar is built without MediaWiki:Sidebar
+	 * when there is one. placeSiteColumnMenuSections() adds its sections.
+	 * Core caches what this builds per reader language, so adding or removing
+	 * the menu reaches other languages as their caches expire.
 	 *
-	 * A declared panel counts as having content when its module is loaded.
-	 * Gadgets queues a gadget's module in BeforePageDisplay, after checking
-	 * every condition the gadget sets, and core runs that hook before the
-	 * skin renders — so by now the list is final. The filter also drops
-	 * modules this page disallows by origin (site scripts on restricted
-	 * special pages, safemode) and modules ResourceLoader does not know.
-	 *
-	 * @return CitizenAsidePanelDeclared[]
+	 * @inheritDoc
 	 */
-	private function getDeclaredAsidePanels(): array {
-		$data = $this->readOnWikiJsonPerView( CitizenAsidePanelDeclared::PAGE_NAME );
-		if ( $data === null ) {
-			return [];
+	public function addToSidebar( &$bar, $message ) {
+		if ( $message !== 'sidebar' || $this->getSiteColumnMenuSections() === null ) {
+			parent::addToSidebar( $bar, $message );
 		}
-		return CitizenAsidePanelDeclared::fromConfig(
-			$data,
-			$this->getOutput()->getModules( true ),
-			$this->getContext()
-		);
 	}
 
 	/**
-	 * A JSON page under the MediaWiki namespace, for a read on every page view.
+	 * Each section of MediaWiki:Citizen-main-menu.json becomes a sidebar menu
+	 * under its key, first and in order, holding anything a hook added under
+	 * that key. Hooks and settings that find a sidebar menu by name, such as
+	 * $wgCitizenGlobalToolsPortlet, find a section that way, and
+	 * CitizenComponentMainMenu draws the section's items in its place.
 	 *
-	 * Read through MessageCache, which serves NS_MEDIAWIKI pages from its
-	 * individual-page cache (APCu → WAN → DB), so the steady-state cost is a
-	 * local-server-cache (APCu) lookup — measured ~44µs per request, and
-	 * ~1ms on a wiki with no local server cache configured, where every
-	 * view falls through to the WAN cache. Web edits invalidate promptly;
-	 * an edit made from the CLI reaches php-fpm workers on the next local
-	 * server cache cycle (or a restart). Never OnWikiJsonReader here: it
-	 * reads the latest revision from the database every time. The service
-	 * is resolved from the container and the class is never named because
-	 * it cannot be type-hinted portably: MW 1.43 has a global MessageCache
-	 * class, later versions namespace it.
+	 * This runs after core's sidebar cache, which is kept per reader language
+	 * but cleared only for the content language when the page is edited, so
+	 * the sections are always those whose items are drawn.
 	 *
-	 * @param string $pageName Title text under the MediaWiki namespace
-	 * @return ?array Null when the page is missing, empty or not a JSON object
+	 * @internal For SkinHooks::onSidebarBeforeOutput()
+	 * @param array &$sidebar
 	 */
-	private function readOnWikiJsonPerView( string $pageName ): ?array {
-		$services = MediaWikiServices::getInstance();
-		$messageCache = $services->getMessageCache();
-		// A disabled cache means the wiki is not serving MediaWiki-namespace
-		// content at all ($wgUseDatabaseMessages off, or a load failure), so
-		// there is no on-wiki page to honour. Asking anyway would also trip a
-		// deprecation inside core: the individual-page cache key is built from
-		// the main cache's hash, which a disabled cache never has.
-		if ( $messageCache->isDisabled() ) {
-			return null;
+	public function placeSiteColumnMenuSections( array &$sidebar ): void {
+		$sections = $this->getSiteColumnMenuSections();
+		if ( $sections === null ) {
+			return;
 		}
-
-		$text = $messageCache->getMsgFromNamespace(
-			$pageName,
-			$services->getContentLanguage()->getCode()
-		);
-		if ( !is_string( $text ) || $text === '' ) {
-			return null;
+		$placed = [];
+		foreach ( array_keys( $sections ) as $key ) {
+			$placed[$key] = $sidebar[$key] ?? [];
+			unset( $sidebar[$key] );
 		}
-		$data = json_decode( $text, true );
-		return is_array( $data ) ? $data : null;
+		$sidebar = $placed + $sidebar;
 	}
 
 	/**
-	 * Prepare the tagline for the sticky header
-	 * Replace <a> elements with <span> elements because
-	 * you can't nest <a> elements in <a> elements
+	 * @return ?array<string, array{label: string, items: list<array>}>
 	 */
-	private static function prepareStickyHeaderTagline( string $tagline ): string {
-		return preg_replace(
-			[ '/<a\b[^>]*>/i', '/<\/a\s*>/i' ],
-			[ '<span>', '</span>' ],
-			$tagline
-		) ?? $tagline;
+	private function getSiteColumnMenuSections(): ?array {
+		if ( $this->siteColumnMenuSections === false ) {
+			$this->siteColumnMenuSections = SiteColumnMenu::readSections( $this->getContext(), $this->getConfig() );
+		}
+		return $this->siteColumnMenuSections;
 	}
 
 	/**
@@ -551,106 +508,6 @@ class SkinCitizen extends SkinMustache {
 			if ( $config->get( $configKey ) === true ) {
 				$options['styles'][] = $module;
 			}
-		}
-	}
-
-	/**
-	 * Adds metadata to the output page (theme-color and manifest)
-	 */
-	private function addMetadata( OutputPage $out, Config $config ): void {
-		$out->addMeta( 'theme-color', $config->get( 'CitizenThemeColor' ) );
-
-		if (
-			$config->get( 'CitizenEnableManifest' ) !== true ||
-			$config->get( MainConfigNames::GroupPermissions )['*']['read'] !== true
-		) {
-			return;
-		}
-
-		try {
-			$href = $this->urlUtils->expand( wfAppendQuery( wfScript( 'api' ),
-					[ 'action' => 'appmanifest' ] ), PROTO_RELATIVE );
-		} catch ( BadMethodCallException ) {
-			$href = '';
-		}
-
-		$out->addLink( [
-			'rel' => 'manifest',
-			'href' => $href,
-		] );
-	}
-
-	/**
-	 * Normalize a footer menu data array to the canonical Citizen shape that
-	 * Footer.mustache consumes.
-	 *
-	 * Different sources of footer menu data carry slightly different outer
-	 * fields — SkinComponentFooter::formatFooterDataForCurrentSpec strips
-	 * 'class' and injects 'className', whereas raw portlet output (from
-	 * SkinComponentMenu via getPortletData) keeps 'class' and never sets
-	 * 'className'. This helper standardises on Citizen's expected shape so
-	 * the template can render either source identically.
-	 *
-	 * @param array $data Source menu data (must include 'array-items' to be usable)
-	 * @param bool $isIcons True for footer-icons (toggles 'noprint' className)
-	 * @param string $id Canonical DOM id (e.g. 'footer-places')
-	 * @return array Canonical Citizen footer menu shape
-	 */
-	private static function normalizeFooterMenu( array $data, bool $isIcons, string $id ): array {
-		return [
-			'id' => $id,
-			'className' => $isIcons ? 'noprint' : null,
-			'array-items' => $data['array-items'] ?? [],
-		];
-	}
-
-	/**
-	 * Populate $parentData['data-portlets']['data-footer-{places,info,icons}']
-	 * so Citizen's templates can consume the modern portlet location on every
-	 * supported MW version.
-	 *
-	 * Either-or strategy: if the portlet bucket already carries items
-	 * (canonical source on MW 1.47+), keep it but normalize its shape.
-	 * Otherwise, build it from the legacy $parentData['data-footer'].*
-	 * slice (canonical source on MW 1.43–1.46). When both are empty, the
-	 * key is set to [] so Mustache skips the empty <nav> render.
-	 *
-	 * Trade-off: on MW 1.43–1.46, an extension that uses
-	 * SkinTemplateNavigation::Universal directly with a footer-* key would
-	 * populate only the portlet bucket, and this strategy would then NOT
-	 * fall back to the legacy bucket — so the built-in privacy/about/
-	 * disclaimer links would be dropped. This is accepted as a rare edge
-	 * case (the MW manual documents that the new hook "only applies to
-	 * modern skins using that menu"). T426358 forward-compat for MW 1.47
-	 * is the primary scope.
-	 *
-	 * @param array &$parentData The full parent template data array
-	 */
-	private static function polyfillFooterPortlets( array &$parentData ): void {
-		if ( !isset( $parentData['data-portlets'] ) || !is_array( $parentData['data-portlets'] ) ) {
-			$parentData['data-portlets'] = [];
-		}
-
-		$pairs = [
-			[ 'data-footer-places', 'data-places', false, 'footer-places' ],
-			[ 'data-footer-info', 'data-info', false, 'footer-info' ],
-			[ 'data-footer-icons', 'data-icons', true, 'footer-icons' ],
-		];
-
-		foreach ( $pairs as [ $portletKey, $legacyKey, $isIcons, $id ] ) {
-			$portlet = $parentData['data-portlets'][ $portletKey ] ?? null;
-			$legacy = $parentData['data-footer'][ $legacyKey ] ?? null;
-
-			if ( !empty( $portlet['array-items'] ) ) {
-				$source = $portlet;
-			} elseif ( !empty( $legacy['array-items'] ) ) {
-				$source = $legacy;
-			} else {
-				$parentData['data-portlets'][ $portletKey ] = [];
-				continue;
-			}
-
-			$parentData['data-portlets'][ $portletKey ] = self::normalizeFooterMenu( $source, $isIcons, $id );
 		}
 	}
 

@@ -5,9 +5,9 @@ declare( strict_types=1 );
 namespace MediaWiki\Skins\Citizen\Menu;
 
 /**
- * Decorates menu-item arrays with Citizen's icon markup and Codex button
- * classes. Shared by the navigation pipeline and the sidebar hooks, which
- * decorate the same item shape from different MediaWiki entry points.
+ * Decorates menu-item arrays with Citizen's icon markup. Shared by the
+ * navigation pipeline and the sidebar hooks, which decorate the same item
+ * shape from different MediaWiki entry points.
  *
  * @internal
  */
@@ -27,9 +27,7 @@ final class MenuItemDecorator {
 	/**
 	 * Set the icon parameter of the menu item based on a mapping of link targets
 	 *
-	 * For menu items whose key carries no meaning — tabs contributed through
-	 * SpecialPage::getAssociatedNavigationLinks() are keyed by ordinal position
-	 * — the href is the only field identifying where the item leads.
+	 * For menu items whose key does not reliably say where they lead.
 	 */
 	public static function mapIconsToMenuItemsByHref( array &$links, string $menu, array $map ): void {
 		foreach ( $links[$menu] ?? [] as $key => $item ) {
@@ -37,25 +35,6 @@ final class MenuItemDecorator {
 
 			if ( $href !== null && isset( $map[$href] ) ) {
 				$links[$menu][$key]['icon'] ??= $map[$href];
-			}
-		}
-	}
-
-	/**
-	 * Add Codex button classes to menu items
-	 */
-	public static function addButtonClassesToMenuItems( array &$links, string $menu ): void {
-		$buttonClasses = [
-			'citizen-cdx-button--size-large',
-			'cdx-button',
-			'cdx-button--fake-button',
-			'cdx-button--fake-button--enabled',
-			'cdx-button--weight-quiet',
-		];
-
-		foreach ( $links[$menu] as &$item ) {
-			if ( is_array( $item ) ) {
-				self::appendClassToItem( $item['link-class'], $buttonClasses );
 			}
 		}
 	}
@@ -83,21 +62,6 @@ final class MenuItemDecorator {
 		// Sometimes extension includes the "wikimedia-" part in the icon key (e.g. ULS),
 		// so we apply both classes just to be safe
 		return '<span class="citizen-ui-icon mw-ui-icon-' . $icon . ' mw-ui-icon-wikimedia-' . $icon . '"></span>';
-	}
-
-	/**
-	 * Promote a menu item from quiet to progressive primary
-	 */
-	public static function setProgressiveAction( array|string|null &$linkClass ): void {
-		if ( is_array( $linkClass ) ) {
-			$linkClass = array_values( array_diff( $linkClass, [ 'cdx-button--weight-quiet' ] ) );
-		} elseif ( is_string( $linkClass ) ) {
-			$linkClass = trim( str_replace( 'cdx-button--weight-quiet', '', $linkClass ) );
-		}
-		self::appendClassToItem( $linkClass, [
-			'cdx-button--weight-primary',
-			'cdx-button--action-progressive',
-		] );
 	}
 
 	/**

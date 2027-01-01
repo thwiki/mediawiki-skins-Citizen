@@ -1,20 +1,15 @@
 /*
- * Citizen - SRF
- * https://starcitizen.tools
+ * Citizen
+ *
+ * SkinStyles for Extension:SemanticResultFormats
+ * Module: ext.jquery.blockUI
+ * Version: master (eb9e0d7)
+ *
+ * Date: 2026-12-30
 */
 
-@import '../../../../resources/variables.less';
-
-.skin-theme-clientpref-night {
-	.blockUI {
-		&.blockOverlay {
-			background-color: var( --color-surface-0 ) !important;
-		}
-
-		&.blockMsg {
-			color: var( --color-emphasized ) !important;
-			background-color: var( --color-surface-0 ) !important;
-			border: var( --border-width-thick ) solid @dark-bg-20 !important;
-		}
-	}
+// Notifications keep the extension's black or red background in every theme,
+// so they need an outline on dark pages
+.blockUI.blockMsg {
+	border: var( --border-width-base ) solid var( --border-color-base ) !important;
 }

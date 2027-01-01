@@ -3,22 +3,12 @@
  *
  * SkinStyles for Extension:DataMaps
  * Module: ext.datamaps.core
- * Version: 0.17.7 9c448d3
+ * Version: REL1_47 cd3e1be
  *
- * Date: 2024-07-11
+ * Date: 2026-12-30
  */
 
 @import '../../../resources/mixins.less';
-
-// Fix width definition from share Leaflet styles
-.leaflet-bar a.oo-ui-buttonElement-button {
-	width: auto;
-}
-
-/* MiniLayoutInteractive.less */
-.ext-datamaps-control-coords {
-	font-size: var( --font-size-x-small );
-}
 
 /* Legend.less */
 .ext-datamaps-control-expandable {
@@ -31,7 +21,7 @@
 .ext-datamaps-container-legend {
 	.ext-datamaps-legend-badge {
 		font-size: var( --font-size-x-small );
-		background: var( --color-subtle );
+		background: var( --color-surface-3 );
 		.mixin-citizen-font-styles( 'overline' );
 	}
 }
@@ -43,6 +33,7 @@ p.ext-datamaps-filters-after-text {
 /* InteractionRejection.less */
 .leaflet-interactionWarning-pane {
 	font-size: var( --font-size-x-large );
+	color: var( --color-inverted-fixed );
 	background: var( --background-color-backdrop-dark );
 }
 
@@ -75,32 +66,8 @@ p.ext-datamaps-filters-after-text {
 	}
 }
 
-.ext-datamaps-popup {
-	.ext-datamaps-popup-tools {
-		li {
-			margin-bottom: 0;
-		}
-
-		a {
-			border-color: var( --border-color-interactive );
-
-			&:hover {
-				background-color: var( --background-color-button-quiet--hover );
-			}
-
-			&:active {
-				background-color: var( --background-color-button-quiet--active );
-			}
-		}
-	}
-}
-
-/* Acrylic.less */
-// Disable acrylic
-.leaflet-control,
-.ext-datamaps-control-search-results {
+.leaflet-control {
 	background: var( --color-surface-1 ) !important;
-	backdrop-filter: none;
 }
 
 /* Search.less */
@@ -117,12 +84,8 @@ p.ext-datamaps-filters-after-text {
 
 /* Controls.less */
 .leaflet-control-container {
-	.ext-datamaps-control-primary {
-		background: var( --color-progressive );
-
-		> button {
-			color: var( --color-inverted-primary );
-		}
+	.ext-datamaps-control-primary > button {
+		color: var( --color-inverted-primary );
 	}
 
 	.ext-datamaps-control-coords {
@@ -131,10 +94,11 @@ p.ext-datamaps-filters-after-text {
 		font-size: var( --font-size-x-small );
 		line-height: 1;
 		color: var( --color-subtle );
-		background: var( --color-surface-2 );
 	}
 
-	.ext-datamaps-control > button > span {
+	// Icons that a gadget adds by OOUI name. The map's own icons are Codex
+	// icons, which take their size and color from the button.
+	.ext-datamaps-control > button > span[ class*='oo-ui-icon-' ] {
 		width: 32px;
 		height: 32px;
 		filter: var( --filter-invert );

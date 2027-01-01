@@ -3,16 +3,15 @@
  *
  * SkinStyles for Extension:Popups
  * Module: ext.popups.main
- * Version: REL1_43
+ * Version: REL1_47 ed0141c
  *
- * Date: 2025-01-04
+ * Date: 2026-12-23
 */
-
-@import '../../../resources/variables.less';
 
 .mwe-popups {
 	background: var( --color-surface-1 );
-	// border-radius: var( --border-radius-medium );
+	// Popups cuts the corners of the content inside to this size
+	border-radius: 2px;
 
 	.mwe-popups-container {
 		background: var( --color-surface-1 );
@@ -54,44 +53,10 @@
 			}
 		}
 	}
+}
 
-	&.mwe-popups-no-image-pointer {
-		&::before {
-			border-top-color: var( --border-color-base );
-		}
-
-		&::after {
-			border-top-color: var( --color-surface-1 );
-		}
-	}
-
-	&.mwe-popups-image-pointer {
-		&::after {
-			border-top-color: var( --color-surface-1 );
-		}
-
-		&.flipped-x {
-			&::after {
-				border-top-color: var( --color-surface-1 );
-			}
-		}
-	}
-
-	&.flipped-x-y {
-		&::after {
-			border-bottom-color: var( --color-surface-1 );
-		}
-
-		&.mwe-popups-is-tall {
-			&::after {
-				border-bottom-color: var( --color-surface-1 );
-			}
-		}
-	}
-
-	&.flipped-y {
-		&::after {
-			border-bottom-color: var( --color-surface-1 );
-		}
-	}
+// Popups gives thumbnails this background in its own dark themes, so that
+// transparent images stay legible. It does not know about other dark themes.
+.mwe-popups .mwe-popups-thumbnail {
+	background-color: light-dark( transparent, #c8ccd1 );
 }

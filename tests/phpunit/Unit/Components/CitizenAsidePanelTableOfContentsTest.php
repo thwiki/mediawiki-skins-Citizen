@@ -5,6 +5,8 @@ declare( strict_types=1 );
 namespace MediaWiki\Skins\Citizen\Tests\Unit\Components;
 
 use MediaWiki\Config\HashConfig;
+use MediaWiki\Language\MessageLocalizer;
+use MediaWiki\Message\Message;
 use MediaWiki\Skins\Citizen\Components\CitizenAsidePanel;
 use MediaWiki\Skins\Citizen\Components\CitizenAsidePanelTableOfContents;
 use MediaWikiUnitTestCase;
@@ -16,13 +18,13 @@ use MediaWikiUnitTestCase;
  */
 class CitizenAsidePanelTableOfContentsTest extends MediaWikiUnitTestCase {
 
-	private function createLocalizer(): \MessageLocalizer {
-		$message = $this->createMock( \Message::class );
+	private function createLocalizer(): MessageLocalizer {
+		$message = $this->createMock( Message::class );
 		$message->method( 'rawParams' )->willReturnSelf();
 		$message->method( 'escaped' )->willReturn( 'Toggle Test subsection' );
 		$message->method( 'text' )->willReturn( 'Contents' );
 
-		$localizer = $this->createMock( \MessageLocalizer::class );
+		$localizer = $this->createMock( MessageLocalizer::class );
 		$localizer->method( 'msg' )->willReturn( $message );
 
 		return $localizer;
@@ -279,7 +281,6 @@ class CitizenAsidePanelTableOfContentsTest extends MediaWikiUnitTestCase {
 	/**
 	 * @covers ::getId
 	 * @covers ::getLabel
-	 * @covers ::getIcon
 	 * @covers ::getOrder
 	 * @covers ::getPlacement
 	 */
@@ -294,7 +295,6 @@ class CitizenAsidePanelTableOfContentsTest extends MediaWikiUnitTestCase {
 
 		$this->assertSame( 'toc', $component->getId() );
 		$this->assertSame( 'Contents', $component->getLabel() );
-		$this->assertSame( 'listBullet', $component->getIcon() );
 		$this->assertSame( CitizenAsidePanel::PLACEMENT_STICKY, $component->getPlacement() );
 		$this->assertIsInt( $component->getOrder() );
 	}

@@ -1,21 +1,22 @@
 /*
- * Citizen - SRF Filtered Distance Filter
- * https://starcitizen.tools
+ * Citizen
+ *
+ * SkinStyles for Extension:SemanticResultFormats
+ * Module: ext.srf.filtered.distance-filter
+ * Version: master (eb9e0d7)
+ *
+ * Date: 2026-12-30
 */
 
-@import '../../../../resources/variables.less';
+.filtered-filters .filtered-distance {
+	border: var( --border-width-base ) solid var( --border-color-base );
 
-.skin-theme-clientpref-night {
-	.filtered-filters .filtered-distance {
-		border: var( --border-width-base ) solid @dark-bg-50;
+	.filtered-distance-readout {
+		color: var( --color-emphasized );
+	}
 
-		.filtered-distance-readout {
-			color: var( --color-emphasized );
-		}
-
-		.filtered-distance-slider {
-			background: @dark-bg-10;
-			border: var( --border-width-base ) solid @dark-bg-50;
-		}
+	.filtered-distance-slider {
+		background: var( --color-surface-1 );
+		border: var( --border-width-base ) solid var( --border-color-base );
 	}
 }

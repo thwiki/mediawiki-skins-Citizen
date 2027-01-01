@@ -1,51 +1,43 @@
 /**
- * Citizen legacy token pipeline — ResourceLoader module entry.
+ * In a layer, so that a wiki's CSS always wins. The base tokens have no
+ * specificity, so that every theme below wins over them.
  *
- * Loaded by SkinHooks::applyPreviewChannel when legacy mode is active.
- * The successor lives in skins.citizen.tokens.new; only one module
- * ships per request.
- *
- * citizen-v4-remove — this entire legacy pipeline is replaced by the
- * skins.citizen.tokens.new contents at the 4.0 flip; see
- * docs/src/contribute/preview-channel.md for the runbook.
+ * The files follow Codex's token categories:
+ * https://doc.wikimedia.org/codex/main/design-tokens/overview.html
  */
-@import ( reference ) '../variables.less';
-@import ( reference ) 'tokens-codex.less';
-@import ( reference ) 'tokens-theme-base.less';
-@import ( reference ) 'tokens-theme-dark.less';
-// Imported only for .feature-pure-black(), reused by the Black-theme
-// alias below; a reference import emits nothing unless invoked.
-@import ( reference ) '../skins.citizen.styles/common/features.less';
+
+@import ( reference ) 'base.less';
+@import ( reference ) 'dark-overrides.less';
+@import ( reference ) 'themes/black.less';
+
+@property --citizen-color-scheme {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #fff;
+}
 
 @layer citizen-tokens {
-	.tokens-codex-legacy();
+	:where( :root ) {
+		.tokens-base();
+	}
 
-	:root {
-		.theme-base-legacy();
+	// Bare classes, so that they also apply to a theme preview
+	.skin-theme-clientpref-day {
+		color-scheme: light;
 	}
 
 	.skin-theme-clientpref-night {
-		:root& {
-			.theme-dark-legacy();
-		}
+		color-scheme: dark;
+		.tokens-dark-overrides();
 	}
 
 	.skin-theme-clientpref-os {
+		color-scheme: light dark;
+
 		@media ( prefers-color-scheme: dark ) {
-			:root& {
-				.theme-dark-legacy();
-			}
+			.tokens-dark-overrides();
 		}
 	}
 
-	// citizen-v4-remove — Black-theme alias. Users migrated to
-	// skin-theme=black on the preview channel keep a dark, pure-black
-	// rendering if the wiki turns the preview back off. Dies with the
-	// legacy pipeline at the 4.0 flip.
-	.skin-theme-clientpref-black {
-		:root& {
-			.theme-dark-legacy();
-			.feature-pure-black();
-		}
-	}
+	.tokens-theme-black();
 }

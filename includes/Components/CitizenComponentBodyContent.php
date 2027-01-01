@@ -4,10 +4,10 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Skins\Citizen\Components;
 
+use Wikimedia\Parsoid\Core\DOMCompat;
 use Wikimedia\Parsoid\DOM\Document;
 use Wikimedia\Parsoid\DOM\Element;
 use Wikimedia\Parsoid\DOM\Node;
-use Wikimedia\Parsoid\Utils\DOMCompat;
 use Wikimedia\Parsoid\Utils\DOMUtils;
 
 /**
@@ -19,10 +19,11 @@ class CitizenComponentBodyContent implements CitizenComponent {
 	 * The code below is largely based on the extension MobileFrontend
 	 * All credits go to the author and contributors of the project
 	 *
-	 * Core also has ParserOptions::setCollapsibleSections() (1.42+), which
-	 * wraps legacy-parser section contents in plain divs at parse time.
-	 * Nothing sets it by default and its wrappers carry no class to target,
-	 * so this transform stays; revisit if core ever enables it.
+	 * For article views of Parsoid output, core wraps the section contents
+	 * instead, in cached post-processing (ArticleHooks sets
+	 * ParserOptions::setCollapsibleSections()), and the skin skips this
+	 * transform. It still runs for legacy-parser output, which core never
+	 * wraps, and for Parsoid renders core did not wrap, such as previews.
 	 */
 
 	/**
@@ -136,8 +137,9 @@ class CitizenComponentBodyContent implements CitizenComponent {
 	}
 
 	/**
-	 * Give every native Parsoid section the body wrapper the legacy transform
-	 * builds, so both parsers collapse through the same element.
+	 * Give every native Parsoid section a body wrapper, as core's
+	 * collapsibleSections option does for the article views it covers, so
+	 * every section collapses through one element.
 	 *
 	 * A section only gets one when the frontend can collapse it, which needs a
 	 * heading it recognises. The lead section has none, and core leaves
@@ -196,9 +198,8 @@ class CitizenComponentBodyContent implements CitizenComponent {
 			return null;
 		}
 
-		// We accept both kinds of nodes: a `<h1>` to `<h6>` node, or a
-		// `<div class="mw-heading">` node wrapping it. In the future, the wrapper
-		// will be required (T13555).
+		// Accept both the `<div class="mw-heading">` wrapper every parser
+		// heading has (T13555) and a bare `<h1>` to `<h6>`.
 		$headingNode = $node;
 		if ( DOMCompat::getClassList( $node )->contains( 'mw-heading' ) ) {
 			$headingNode = DOMCompat::querySelector( $node, implode( ',', $this->topHeadingTags ) );

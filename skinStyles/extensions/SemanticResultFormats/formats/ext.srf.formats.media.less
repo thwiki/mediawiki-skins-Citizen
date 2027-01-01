@@ -1,16 +1,51 @@
 /*
- * Citizen - SRF Formats Media
- * https://starcitizen.tools
+ * Citizen
+ *
+ * SkinStyles for Extension:SemanticResultFormats
+ * Module: ext.srf.formats.media
+ * Version: master (eb9e0d7)
+ *
+ * Date: 2026-12-30
 */
 
-@import '../../../../resources/variables.less';
+.srf-media {
+	--srf-media-bg: var( --color-surface-1 );
+	--srf-media-list-bg: var( --color-surface-2 );
+	--srf-media-text: var( --color-base );
+	--srf-media-track: var( --color-surface-3 );
+}
 
-.skin-theme-clientpref-night {
-	div.jp-jplayer {
-		background-color: var( --color-surface-0 );
-	}
+// The page author picks this look, so it keeps its cream playlist in light themes
+.srf-media-theme-morning-light {
+	--srf-media-bg: var( --color-surface-0 );
+	--srf-media-list-bg: light-dark( #f1ece4, var( --color-surface-1 ) );
+}
 
-	div.jp-type-single div.jp-playlist li {
-		border-bottom: 0 solid @dark-bg-20;
-	}
+.srf-media .srf-media-element,
+.srf-media .srf-media-cover {
+	background: var( --color-surface-0 );
+}
+
+.srf-media .srf-media-ui {
+	border-bottom-color: var( --border-color-base );
+}
+
+.srf-media .srf-media-times,
+.srf-media .srf-media-button {
+	color: var( --color-subtle );
+}
+
+.srf-media .srf-media-group-transport .srf-media-button {
+	background: var( --color-surface-0 );
+	border-color: var( --border-color-base );
+}
+
+.srf-media .srf-media-group-transport .srf-media-button:hover,
+.srf-media .srf-media-group-transport .srf-media-button:focus-visible,
+.srf-media.srf-media-playing .srf-media-play {
+	border-color: var( --srf-media-accent );
+}
+
+.srf-media ol.srf-media-playlist li {
+	border-bottom-color: var( --border-color-base );
 }

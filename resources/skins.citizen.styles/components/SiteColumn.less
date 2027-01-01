@@ -1,0 +1,222 @@
+// The site column holds the main menu. On phones it is a card like the header's
+// others; wider, it sits at the header's edge.
+// The menu button opens it over the page; from
+// @min-width-breakpoint-site-column-dock up, siteColumn.js docks it instead and
+// keeps that choice as the citizen-feature-site-column-open client preference,
+// and the .mixin-citizen-site-column-docked-* mixins in mixins.less move each
+// element that clears the header over to make room.
+.citizen-site-column {
+	--height-site-column-footer: 3rem;
+	// Where the column sits in the window, clear of the header. The list of
+	// statistics is placed by these too. A bottom header, the mobile default, is
+	// taller by what the home bar takes beyond its own padding.
+	--site-column-block-end: ~'calc( var( --offset-dock ) - var( --space-xs ) + var( --header-border-block-start-width ) )';
+	--site-column-inline-start: ~'calc( var( --header-size-inline-start ) + var( --header-border-inline-end-width ) )';
+	--site-column-inline-end: auto;
+
+	/* stylelint-disable length-zero-no-unit -- Need the unit for calc() (#1058) */
+	@media ( max-width: @max-width-breakpoint-tablet ) {
+		.citizen-header-position-mobile-top & {
+			--site-column-block-end: 0px;
+		}
+	}
+
+	@media ( min-width: @min-width-breakpoint-desktop ) {
+		.citizen-header-position-top &,
+		.citizen-header-position-left &,
+		.citizen-header-position-right & {
+			--site-column-block-end: 0px;
+		}
+
+		.citizen-header-position-right & {
+			--site-column-inline-start: auto;
+			--site-column-inline-end: ~'calc( var( --header-size-inline-end ) + var( --header-border-inline-start-width ) )';
+		}
+	}
+	/* stylelint-enable length-zero-no-unit */
+
+	// Outranks the rules for every card in Dropdown.less
+	.citizen-site-column__card.citizen-menu__card {
+		// The head stays put while the menu scrolls under it.
+		.citizen-menu__card-content {
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+		}
+
+		// Placed by the rule for the header's cards in Dropdown.less
+		@media ( max-width: @max-width-breakpoint-mobile ) {
+			// As tall as the whole menu while a group's panel is in its place, so
+			// that the rows and the foot stay where they were. mainMenu.js sets it.
+			min-height: ~'min( var( --citizen-main-menu-height, 0px ), var( --header-card-maxheight ) )';
+
+			// Only while open: any display would show the closed popover
+			&:popover-open {
+				display: flex;
+				flex-direction: column;
+			}
+
+			// Kept to the card's limits by the flex column
+			.citizen-menu__card-content {
+				flex-grow: 1;
+				max-height: none;
+			}
+		}
+
+		// Placed against the window, over the page and docked alike
+		@media ( min-width: @min-width-breakpoint-tablet ) {
+			inset-block: ~'calc( var( --header-size-block-start ) + var( --header-border-block-end-width ) )' var( --site-column-block-end );
+			inset-inline: var( --site-column-inline-start ) var( --site-column-inline-end );
+			width: var( --width-site-column );
+			min-width: 0;
+			max-width: ~'calc( 100vw - var( --header-size ) )';
+			max-height: none;
+			border-width: 0;
+			border-inline-end-width: var( --border-width-base );
+			border-radius: 0;
+			// The header's and the sticky header's surface, not a floating card's
+			.mixin-citizen-frosted-glass( 0 );
+			.mixin-citizen-card-expand( right );
+
+			.citizen-menu__card-content {
+				height: 100%;
+			}
+		}
+
+		@media ( min-width: @min-width-breakpoint-tablet ) and ( max-width: @max-width-breakpoint-tablet ) {
+			.citizen-header-position-mobile-top & {
+				inset-block-start: ~'calc( var( --header-size-block-start ) - var( --space-xs ) + max( env( safe-area-inset-top ), var( --space-xs ) ) + var( --header-border-block-end-width ) )';
+			}
+		}
+
+		@media ( min-width: @min-width-breakpoint-desktop ) {
+			.citizen-header-position-right & {
+				border-inline-start-width: var( --border-width-base );
+				border-inline-end-width: 0;
+				.mixin-citizen-card-expand( left );
+			}
+		}
+	}
+
+	// As tall as the header's logo cell and the sticky header, so their
+	// bottom borders meet in one line. Inset like the menu's links, so the
+	// wordmark lines up with their icons.
+	&__header {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		height: var( --header-size );
+		padding: 0 var( --space-menu-text-inset );
+		border-bottom: var( --border-width-base ) solid var( --border-color-base );
+
+		// The whole width and two lines are room for most wiki names. The
+		// line is taller than Wordmark.less's, or the clip cuts off descenders.
+		.mw-logo-wordmark {
+			display: -webkit-box;
+			overflow: hidden;
+			-webkit-line-clamp: 2;
+			font-size: var( --font-size-medium );
+			line-height: 1.25;
+			-webkit-box-orient: vertical;
+		}
+
+		img.mw-logo-wordmark {
+			height: 1.5rem;
+			margin: 0;
+		}
+	}
+
+	// Inset so the statistics button's text lines up with the menu's links,
+	// less the button's own padding. Sitestats.less places the list from its
+	// height.
+	&__footer {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		height: var( --height-site-column-footer );
+		padding: 0 ~'calc( var( --space-menu-text-inset ) - var( --space-xs ) )';
+		border-top: var( --border-width-base ) solid var( --border-color-base );
+	}
+
+	// The menu and the panels scroll as one. Not sideways, which the menu's
+	// slide would otherwise allow.
+	&__content {
+		--size-icon: 1rem;
+		flex-grow: 1;
+		min-height: 0;
+		overflow: hidden auto;
+		overscroll-behavior: contain;
+		// Also lets the rows, which are flex items, get narrower than a long word
+		overflow-wrap: anywhere;
+	}
+
+	&__menu {
+		.mixin-citizen-menu-container();
+	}
+
+	// The panels have the space around them, so with none there is no gap.
+	// With the menu's padding, it adds up to the gap between menu sections.
+	&__panels {
+		--space-panel-inset: var( --space-sm );
+		display: grid;
+		grid-template-columns: minmax( 0, 1fr );
+
+		> .citizen-panel {
+			margin: var( --space-xxs ) var( --space-xs ) var( --space-xs );
+		}
+
+		// Content to read and copy, unlike the header and the card it is in
+		.citizen-panel__body {
+			.user-select( text );
+		}
+	}
+
+	// A group open in the menu's place takes the place of the whole column
+	.citizen-main-menu--behind ~ .citizen-site-column__panels {
+		display: none;
+	}
+}
+
+@media ( min-width: @min-width-breakpoint-site-column-dock ) {
+	// Docking moves the page over in one step, so the column fades in where it
+	// lands instead of sliding across the gap.
+	.client-js .citizen-site-column .citizen-site-column__card.citizen-menu__card {
+		--citizen-clip-closed: inset( 0 );
+		--citizen-translate-closed: none;
+		// The browser hides a closed popover, which the docked column is
+		display: block;
+		transition-timing-function: var( --transition-timing-function-ease );
+		transition-property: opacity, visibility, content-visibility;
+
+		// The column fades as one piece
+		.citizen-menu__card-content {
+			opacity: 1;
+			transition: none;
+		}
+	}
+
+	// Closed. Undocking moves the page back under the column in one step, so
+	// the column goes at once: fading out, it would show over the page. A
+	// transition takes its duration from the state it ends in, so this one has
+	// none. Hidden, not only transparent, so the column takes no clicks. An open
+	// popover is a press from before siteColumn.js ran, which opens the menu
+	// over the page as on narrower windows.
+	.client-js:not( .citizen-feature-site-column-open-clientpref-1 ) .citizen-site-column .citizen-site-column__card.citizen-menu__card:not( :popover-open ) {
+		visibility: hidden;
+		opacity: 0;
+		transition-duration: 0s;
+	}
+
+	// Docked: shown from the class alone, flat against the page it pushes over.
+	// Nothing passes behind a docked column, so its frosted glass would only
+	// cost a blur on every scrolled frame.
+	.client-js.citizen-feature-site-column-open-clientpref-1 .citizen-site-column .citizen-site-column__card.citizen-menu__card {
+		visibility: visible;
+		content-visibility: visible;
+		box-shadow: none;
+		opacity: 1;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+		transition-duration: var( --transition-duration-medium );
+	}
+}

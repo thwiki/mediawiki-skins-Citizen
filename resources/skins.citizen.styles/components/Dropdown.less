@@ -1,160 +1,206 @@
-.citizen-dropdown {
-	.citizen-menu__card {
-		z-index: @z-index-dropdown;
-		min-width: 18rem;
-		max-width: 80vw;
-		content-visibility: hidden;
-		transition-timing-function: var( --transition-timing-function-ease-in );
-		transition-duration: var( --transition-duration-base );
-		transition-property: clip-path, transform, content-visibility;
-		transition-behavior: allow-discrete;
-
-		.citizen-menu__card-content {
-			opacity: 0;
-			transition-timing-function: var( --transition-timing-function-ease-in );
-			transition-duration: var( --transition-duration-base );
-			transition-property: opacity;
-		}
-
-		&:empty {
-			display: none;
-		}
+.citizen-header__item,
+.citizen-page-actions__item {
+	// As cdx-button--is-active, which popoverCards.js gives to every button that
+	// opens the card, for readers without script or not there yet
+	&:has( > .citizen-menu__card:popover-open ) > .cdx-button.cdx-button--weight-quiet {
+		color: var( --color-emphasized );
+		background-color: var( --background-color-button-quiet--active );
 	}
+}
 
-	&-summary {
-		cursor: pointer;
-
-		// Icons have to use span inside label elements
-		> span:not( .citizen-ui-icon ) {
-			.mixin-citizen-screen-reader-only;
-		}
-
-		&:hover {
-			background-color: var( --background-color-button-quiet--hover );
-		}
-
-		&:active {
-			background-color: var( --background-color-button-quiet--active );
-		}
-
-		// Remove Safari summary marker
-		&::-webkit-details-marker {
-			display: none;
-		}
-
-		// Reset hover styles if it is a touch device
-		// This is dumb but hover:hover overrides active states
-		@media ( hover: none ) {
-			&:hover {
-				background-color: transparent;
-			}
-		}
-	}
-
-	&-details {
-		+ .citizen-menu__card {
-			position: absolute;
-		}
-
-		&[ open ] {
-			+ .citizen-menu__card {
-				content-visibility: visible;
-				clip-path: inset( 0 0 0 0 );
-				transform: none;
-				transition-timing-function: var( --transition-timing-function-ease-out );
-				transition-duration: var( --transition-duration-medium );
-
-				.citizen-menu__card-content {
-					opacity: 1;
-					transition-timing-function: var( --transition-timing-function-ease-out );
-					transition-duration: var( --transition-duration-medium );
-				}
-			}
-
-			// Match cdx-button--is-active styles for quiet buttons
-			// Extra .cdx-button class needed to beat Codex quiet base specificity
-			> .citizen-dropdown-summary.cdx-button {
-				color: var( --color-emphasized );
-				background-color: var( --background-color-button-quiet--active );
-			}
-		}
-	}
-
-	.citizen-header__end & .citizen-menu__card {
-		.mixin-citizen-header-card( end );
-
-		@media ( min-width: @min-width-breakpoint-desktop ) {
-			.citizen-header-position-left & {
-				right: unset;
-				left: 100%;
-			}
-
-			.citizen-header-position-right & {
-				right: 100%;
-				left: unset;
-			}
-
-			.citizen-header-position-top & {
-				top: 100%;
-				right: 0;
-				bottom: unset;
-				left: unset;
-			}
-
-			.citizen-header-position-bottom & {
-				top: unset;
-				right: 0;
-				bottom: 100%;
-				left: unset;
-			}
-		}
-	}
+// For every card: a popover, so in the top layer, where no ancestor can clip it,
+// move it or paint over it. Lighter than the rules that place one, wherever those are.
+.citizen-menu__card {
+	// Undo the browser's own popover box
+	inset: auto;
+	width: auto;
+	// Not past the window's edge, which it would be on a phone with a large font
+	min-width: ~'min( 18rem, 100vw - var( --space-xs ) * 2 )';
+	max-width: 80vw;
+	height: auto;
+	max-height: 60vh;
+	padding: 0;
+	margin: 0;
+	contain: content;
+	content-visibility: hidden;
+	overflow: visible;
+	color: inherit;
+	.user-select( none );
+	border: var( --border-base );
+	border-radius: var( --border-radius-medium );
+	box-shadow: var( --box-shadow-large );
+	// The direction it opens in, by default away from the header, see
+	// tokens-citizen.less. A card whose button is NOT on the header's edge MUST
+	// call .mixin-citizen-card-expand( ... ) in its own scope.
+	clip-path: var( --citizen-clip-closed );
+	transform: var( --citizen-translate-closed );
+	transition-timing-function: var( --transition-timing-function-ease-in );
+	transition-duration: var( --transition-duration-base );
+	transition-property: clip-path, transform, content-visibility, display, overlay;
+	transition-behavior: allow-discrete;
+	.mixin-citizen-frosted-glass;
 
 	@media ( max-width: @max-width-breakpoint-tablet ) {
-		.citizen-menu__card {
-			max-width: ~'calc( 100vw - var( --space-xs ) * 2 )';
+		max-width: ~'calc( 100vw - var( --space-xs ) * 2 )';
+	}
+
+	&-content {
+		max-width: inherit;
+		max-height: inherit;
+		overflow: auto;
+		overscroll-behavior: contain;
+		opacity: 0;
+		transition-timing-function: var( --transition-timing-function-ease-in );
+		transition-duration: var( --transition-duration-base );
+		transition-property: opacity;
+	}
+
+	// Search, preferences and the like lay out their own content
+	&-content:has( > .citizen-menu ) {
+		.mixin-citizen-menu-container();
+	}
+
+	&:popover-open {
+		content-visibility: visible;
+		clip-path: inset( 0 0 0 0 );
+		transform: none;
+		transition-timing-function: var( --transition-timing-function-ease-out );
+		transition-duration: var( --transition-duration-medium );
+
+		.citizen-menu__card-content {
+			opacity: 1;
+			transition-timing-function: var( --transition-timing-function-ease-out );
+			transition-duration: var( --transition-duration-medium );
+		}
+	}
+}
+
+// The header's cards, placed against the viewport: beside the header, at the
+// end their buttons are on. The site column is one of them on phones only: wider,
+// the rules in SiteColumn.less outrank these, so its selector MUST stay one class.
+.citizen-header__end .citizen-menu__card[ popover ],
+.citizen-site-column__card {
+	// Longhands: CSSJanus does not mirror `inset`
+	right: ~'calc( var( --header-size-inline-end ) + var( --space-xs ) )';
+	bottom: var( --offset-dock );
+	left: var( --space-xs );
+	max-height: var( --header-card-maxheight );
+
+	@media ( max-width: @max-width-breakpoint-tablet ) {
+		.citizen-header-position-mobile-top & {
+			top: ~'calc( var( --header-size-block-start ) + max( env( safe-area-inset-top ), var( --space-xs ) ) )';
+			bottom: auto;
+		}
+	}
+
+	@media ( min-width: @min-width-breakpoint-tablet ) {
+		left: auto;
+		// Long text wraps at the card's min-width instead of widening it
+		width: min-content;
+	}
+
+	@media ( min-width: @min-width-breakpoint-desktop ) {
+		.citizen-header-position-left & {
+			right: auto;
+			left: ~'calc( var( --header-size-inline-start ) + var( --space-xs ) )';
 		}
 
-		// Add dismiss affordnance backdrop
-		&-details {
-			&::before {
-				content: '';
-				background: var( --background-color-backdrop-light );
-				opacity: 0;
-				// Sync close timing with the card
-				transition-timing-function: var( --transition-timing-function-ease-in );
-				transition-duration: var( --transition-duration-base );
-				transition-property: opacity;
-			}
-
-			&[ open ] {
-				&::before {
-					position: fixed;
-					inset: 0;
-					z-index: @z-index-off-canvas-backdrop;
-					opacity: 1;
-					// Sync open timing with the card
-					transition-timing-function: var( --transition-timing-function-ease-out );
-					transition-duration: var( --transition-duration-medium );
-				}
-
-				> .citizen-dropdown-summary {
-					position: relative;
-					// Slightly higher than the menu so it is not covered by the box shadow
-					z-index: @z-index-off-canvas + @z-index-stacking-1;
-				}
-
-				+ .citizen-menu__card {
-					z-index: @z-index-off-canvas;
-				}
-			}
+		.citizen-header-position-top & {
+			top: ~'calc( var( --header-size-block-start ) + var( --space-xs ) )';
+			bottom: auto;
 		}
+	}
+}
+
+@media ( min-width: @min-width-breakpoint-desktop ) {
+	// In the page, a card opens under its button, lined up with the button's end.
+	// Where a browser cannot anchor the card, popoverCards.js puts it there;
+	// without the script it opens in the corner.
+	.citizen-page-container .citizen-menu__card[ popover ] {
+		top: var( --citizen-popover-top, 0 );
+		right: var( --citizen-popover-end, 0 );
+		margin-block: var( --space-xs );
+		position-area: bottom span-left;
+		position-try-fallbacks: flip-block;
+		.mixin-citizen-card-expand( down );
+	}
+}
+
+// Not nested in the rule for the card: Less hoists the block and drops its selector,
+// which leaves the transition nothing to start from
+@starting-style {
+	.citizen-menu__card:popover-open {
+		clip-path: var( --citizen-clip-closed );
+		transform: var( --citizen-translate-closed );
+	}
+
+	.citizen-menu__card:popover-open .citizen-menu__card-content {
+		opacity: 0;
 	}
 }
 
 @media ( max-width: @max-width-breakpoint-tablet ) {
 	// HACK: Disable page from scolling when a dropdown menu is opened
-	body:has( .citizen-dropdown-details[ open ] ) {
+	body:has( .citizen-menu__card:popover-open ) {
 		overflow: hidden;
 	}
+
+	// The backdrop is a layer of the page rather than the popover's own, which
+	// would also dim what belongs above it, like MediaWiki's notifications
+	body::after {
+		position: fixed;
+		inset: 0;
+		z-index: @z-index-off-canvas-backdrop;
+		display: none;
+		pointer-events: none;
+		content: '';
+		background: var( --background-color-backdrop-light );
+		opacity: 0;
+		transition-timing-function: var( --transition-timing-function-ease-in );
+		transition-duration: var( --transition-duration-base );
+		transition-property: opacity, display;
+		transition-behavior: allow-discrete;
+	}
+
+	body:has( .citizen-menu__card:popover-open )::after {
+		display: block;
+		opacity: 1;
+		transition-timing-function: var( --transition-timing-function-ease-out );
+		transition-duration: var( --transition-duration-medium );
+	}
+
+	// A press here closes the card and does nothing else, see popoverCards.js.
+	// Without the script it has to reach the button that closes the card: Safari
+	// on iOS before 18.3 has no other way to.
+	.client-js body:has( .citizen-menu__card:popover-open )::after {
+		pointer-events: auto;
+	}
+
+	// Above the backdrop while one of its own menus is open, so that one press
+	// on another of its buttons switches to that menu
+	.citizen-header:has( .citizen-menu__card:popover-open ) {
+		z-index: @z-index-off-canvas;
+	}
+
+	@starting-style {
+		body:has( .citizen-menu__card:popover-open )::after {
+			opacity: 0;
+		}
+	}
+}
+
+// MediaWiki's overlays while they are in an open card, see popoverCards.js.
+// The box is empty: each overlay in it places itself.
+#mw-teleport-target[ popover ] {
+	inset: 0 auto auto 0;
+	width: 0;
+	height: 0;
+	padding: 0;
+	margin: 0;
+	overflow: visible;
+	// Not the card's, which it is in
+	white-space: normal;
+	.user-select( text );
+	background: none;
+	border: 0;
 }

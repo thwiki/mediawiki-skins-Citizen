@@ -4,43 +4,45 @@
 const { createPageTools } = require( '../../../resources/skins.citizen.scripts/pageTools.js' );
 
 const TABS = `
-	<nav id="p-views" class="citizen-menu mw-portlet mw-portlet-views" aria-label="Views">
+	<div id="p-views" class="citizen-menu mw-portlet mw-portlet-views" role="group" aria-label="Views">
 		<div class="citizen-menu__heading">Views</div>
 		<div class="citizen-menu__content">
 			<ul class="citizen-menu__content-list">
-				<li id="ca-view" class="mw-list-item"><a href="/wiki/Foo" class="citizen-cdx-button--size-large cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet">Read</a></li>
-				<li id="ca-ve-edit" class="mw-list-item"><a href="#" class="cdx-button cdx-button--weight-quiet">Edit</a></li>
-				<li id="ca-history" class="mw-list-item"><a href="#" class="citizen-cdx-button--size-large cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet">View history</a></li>
+				<li id="ca-view" class="mw-list-item"><a href="/wiki/Foo">Read</a></li>
+				<li id="ca-ve-edit" class="mw-list-item"><a href="#">Edit</a></li>
+				<li id="ca-history" class="mw-list-item"><a href="#">View history</a></li>
 			</ul>
 		</div>
-	</nav>
-	<nav id="p-associated-pages" class="citizen-menu mw-portlet" aria-label="Associated">
+	</div>
+	<div id="p-associated-pages" class="citizen-menu mw-portlet" role="group" aria-label="Associated">
 		<div class="citizen-menu__content">
 			<ul class="citizen-menu__content-list">
-				<li id="ca-talk" class="mw-list-item"><a href="#" class="new citizen-cdx-button--size-large cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet">Discussion</a></li>
+				<li id="ca-talk" class="mw-list-item"><a href="#">Discussion</a></li>
 			</ul>
 		</div>
-	</nav>
+	</div>
 `;
 
 const MORE = `
 	<div id="citizen-page-more-dropdown">
 		<div id="citizen-page-actions-more__card" class="citizen-menu__card">
 			<div class="citizen-menu__card-content">
-				<nav id="p-cactions"><ul class="citizen-menu__content-list"><li id="ca-move"></li></ul></nav>
+				<div id="p-cactions"><ul class="citizen-menu__content-list"><li id="ca-move"></li></ul></div>
 			</div>
 		</div>
 	</div>`;
 
+const DOCK = '<div class="citizen-dock"><a data-mw-citizen-click-target="[id=\'ca-ve-edit\'] > a"></a></div>';
+
 const BAR = `
 <div class="citizen-page-actions">
 	<div class="citizen-page-actions__tabs">${ TABS }</div>${ MORE }
-</div>`;
+</div>${ DOCK }`;
 
 // Full-page caches keep serving markup from before the tabs wrapper existed.
 const CACHED_BAR = `
 <div class="citizen-page-actions">${ TABS }${ MORE }
-</div>`;
+</div>${ DOCK }`;
 
 function makeWindow( matches ) {
 	return {
@@ -72,7 +74,7 @@ describe( 'pageTools', () => {
 		expect( cardViewIds() ).toEqual( [ 'ca-move' ] );
 	} );
 
-	it( 'keeps only the editor in the bar below tablet', () => {
+	it( 'keeps only what the dock stands in for in the bar below desktop', () => {
 		const tools = createPageTools( { document, window: makeWindow( true ) } );
 
 		tools.init();
@@ -106,8 +108,9 @@ describe( 'pageTools', () => {
 
 		tools.init();
 
-		const shell = document.getElementById( 'ca-view' ).closest( 'nav' );
+		const shell = document.getElementById( 'ca-view' ).closest( '.citizen-menu' );
 		expect( shell.id ).toBe( '' );
+		expect( shell.getAttribute( 'role' ) ).toBe( 'group' );
 		expect( shell.getAttribute( 'aria-label' ) ).toBe( 'Views' );
 		expect( shell.querySelector( '.citizen-menu__heading' ).textContent.trim() ).toBe( 'Views' );
 		expect( document.querySelectorAll( '#p-views' ) ).toHaveLength( 1 );
@@ -134,14 +137,14 @@ describe( 'pageTools', () => {
 		expect( cardViewIds() ).toEqual( [ 'ca-move' ] );
 	} );
 
-	it( 'builds no shell when the editor is the only view', () => {
+	it( 'builds no shell when the dock has the only view', () => {
 		document.getElementById( 'ca-view' ).remove();
 		document.getElementById( 'ca-history' ).remove();
 		const tools = createPageTools( { document, window: makeWindow( true ) } );
 
 		tools.init();
 
-		expect( card().querySelector( 'nav:not( #p-cactions ):not( #p-associated-pages )' ) ).toBeNull();
+		expect( card().querySelector( '.mw-portlet-views' ) ).toBeNull();
 	} );
 
 	it( 'sends a tab added after the split into the card, not the bar', async () => {
@@ -168,7 +171,7 @@ describe( 'pageTools', () => {
 		expect( inBar ).toEqual( [ 'ca-ve-edit' ] );
 	} );
 
-	it( 'leaves a late editor button in the bar', async () => {
+	it( 'sends a late tab that the dock has no button for into the card', async () => {
 		const tools = createPageTools( {
 			document,
 			window: { matchMedia: () => ( { matches: true, addEventListener: () => {} } ), MutationObserver }
@@ -180,48 +183,7 @@ describe( 'pageTools', () => {
 		document.querySelector( '#p-views .citizen-menu__content-list' ).appendChild( late );
 		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-		expect( document.getElementById( 'ca-edit' ).closest( '.citizen-menu__card' ) ).toBeNull();
-	} );
-
-	it( 'takes the button chrome off the rows it moves into the card', () => {
-		const tools = createPageTools( { document, window: makeWindow( true ) } );
-
-		tools.init();
-
-		const moved = [ ...card().querySelectorAll( 'li > a' ) ]
-			.filter( ( a ) => a.closest( 'li' ).id !== 'ca-move' );
-		expect( moved.length ).toBeGreaterThan( 0 );
-		moved.forEach( ( a ) => {
-			expect( a.className ).not.toMatch( /cdx-button/ );
-		} );
-		// classes the decorator did not add are left alone
-		expect( document.querySelector( '#ca-talk > a' ).classList.contains( 'new' ) ).toBe( true );
-	} );
-
-	it( 'leaves the button chrome on what stays in the bar', () => {
-		const tools = createPageTools( { document, window: makeWindow( true ) } );
-
-		tools.init();
-
-		expect( document.querySelector( '#ca-ve-edit > a' ).className ).toMatch( /cdx-button/ );
-	} );
-
-	it( 'puts the button chrome back on the way to desktop', () => {
-		const query = { matches: true, addEventListener: () => {} };
-		const tools = createPageTools( {
-			document,
-			window: { matchMedia: () => query, MutationObserver: class {
-				observe() {}
-			} }
-		} );
-		const original = document.querySelector( '#ca-view > a' ).className;
-		tools.init();
-
-		query.matches = false;
-		tools.sync();
-
-		expect( document.querySelector( '#ca-view > a' ).className ).toBe( original );
-		expect( document.querySelector( '#ca-talk > a' ).className ).toMatch( /^new / );
+		expect( cardViewIds() ).toContain( 'ca-edit' );
 	} );
 
 	it( 'survives a viewport with no matchMedia', () => {

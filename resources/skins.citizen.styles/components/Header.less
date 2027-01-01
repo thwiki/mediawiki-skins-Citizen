@@ -9,6 +9,11 @@
 	flex-direction: var( --header-direction );
 	gap: var( --space-xxs );
 	padding: ~'var( --space-xs ) max( env( safe-area-inset-right ), var( --space-xs ) ) max( env( safe-area-inset-bottom ), var( --space-xs ) ) max( env( safe-area-inset-left ), var( --space-xs ) )';
+	// Its buttons get clicked in quick succession, docking and undocking the
+	// site column, and a double click would select their hidden labels and the
+	// logo between them. It holds no text to copy.
+	-webkit-user-select: none;
+	user-select: none;
 	background-color: var( --color-surface-0 );
 	border-color: var( --border-color-base );
 	border-style: solid;
@@ -30,10 +35,12 @@
 		align-items: center;
 	}
 
+	// The divider runs the full height of a horizontal header, cancelling the
+	// header's block padding, so it meets the header's own border.
 	&__logo {
-		padding: 0 var( --space-xs ) 0 0;
-		margin: 0 var( --space-xxs );
-		border: 0 solid var( --border-color-subtle );
+		padding: var( --space-xs ) var( --space-xs ) var( --space-xs ) 0;
+		margin: ~'calc( var( --space-xs ) * -1 )' var( --space-xxs );
+		border: 0 solid var( --border-color-base );
 		border-right-width: var( --border-width-base );
 
 		// The logo button needs position:relative so the absolutely-positioned
@@ -53,38 +60,40 @@
 		}
 	}
 
-	&__inner {
-		display: flex;
-		flex-grow: 1;
-		flex-direction: var( --header-direction );
-		gap: var( --space-xxs );
-		justify-content: space-between;
-		min-width: 0;
-		overflow-x: auto;
-	}
-
 	&__start,
+	&__extra,
 	&__end {
 		display: flex;
-		flex-shrink: 0; // let _inner handle the overflow
 		flex-direction: var( --header-direction );
 		gap: var( --space-xxs );
-
-		// Hide top-level menu header labels
-		> .citizen-menu > .citizen-menu__heading {
-			.mixin-citizen-screen-reader-only;
-		}
 	}
 
 	&__start {
-		align-items: center;
-		min-width: 0;
+		flex-shrink: 0;
 	}
 
-	.citizen-dropdown {
-		&-summary {
-			contain: layout paint style;
-		}
+	// The buttons a wiki adds get the room that the skin's own leave. One that
+	// does not fit whole wraps to a second line, which is clipped, so none is
+	// shown cut in half. Sized without its content, as the second line would
+	// make the header thicker.
+	&__extra {
+		flex: 1 1 0;
+		flex-wrap: wrap;
+		min-width: 0;
+		min-height: 0;
+		contain: size;
+		overflow: hidden;
+	}
+
+	// Scrolls only where the skin's own buttons do not fit
+	&__end {
+		min-width: 0;
+		min-height: 0;
+		overflow: auto;
+	}
+
+	&__item > button {
+		contain: layout paint style;
 	}
 }
 
@@ -107,12 +116,6 @@
 // lives here in the always-loaded header styles.
 .citizen-notifications-button {
 	position: relative;
-
-	&.cdx-button.cdx-button--icon-only {
-		gap: 0;
-		min-height: 40px;
-		padding-inline: 0;
-	}
 
 	// Badge dot for unread notifications. Driven by the unread count
 	// (data-counter-text), which SkinHooks renders server-side and
@@ -141,17 +144,14 @@
 
 @media ( min-width: @min-width-breakpoint-desktop ) {
 	.citizen-header {
-		inset-block: var( --header-inset-block-start ) var( --header-inset-block-end );
-		inset-inline: var( --header-inset-inline-start ) var( --header-inset-inline-end );
-		border-block-start-width: var( --header-border-block-start-width );
-		border-block-end-width: var( --header-border-block-end-width );
-		border-inline-start-width: var( --header-border-inline-start-width );
-		border-inline-end-width: var( --header-border-inline-end-width );
-
+		// On a side header the divider runs edge to edge, and closes the top
+		// band at --header-size: the header's padding, the logo button, and
+		// the padding under it less the border. The site column's head and the
+		// sticky header end on the same line.
 		.citizen-header-position-left &__logo,
 		.citizen-header-position-right &__logo {
-			padding: 0 0 var( --space-xs ) 0;
-			margin: var( --space-xxs ) 0;
+			padding: 0 var( --space-xs ) ~'calc( var( --space-xs ) - var( --border-width-base ) )';
+			margin: 0 ~'calc( var( --space-xs ) * -1 )' var( --space-xxs );
 			border-right: 0;
 			border-bottom-width: var( --border-width-base );
 		}

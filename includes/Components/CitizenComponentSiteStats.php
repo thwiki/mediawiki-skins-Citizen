@@ -7,10 +7,10 @@ namespace MediaWiki\Skins\Citizen\Components;
 use Locale;
 use MediaWiki\Config\Config;
 use MediaWiki\Language\Language;
-use MediaWiki\Languages\LanguageNameUtils;
+use MediaWiki\Language\LanguageNameUtils;
+use MediaWiki\Language\MessageLocalizer;
 use MediaWiki\MainConfigNames;
 use MediaWiki\SiteStats\SiteStats;
-use MessageLocalizer;
 use NumberFormatter;
 use RuntimeException;
 use ValueError;
@@ -93,42 +93,42 @@ class CitizenComponentSiteStats implements CitizenComponent {
 		return $this->fmt;
 	}
 
-	private function getSiteStatValue( string $key ): string {
-		$value = SiteStats::$key();
-
-		if ( !$value ) {
-			return '';
-		}
-
-		return (string)$this->getNumberFormatter()->format( $value );
-	}
-
 	public function getTemplateData(): array {
-		if ( !$this->config->get( 'CitizenEnableDrawerSiteStats' ) ) {
+		if ( !$this->config->get( 'CitizenEnableSiteColumnStats' ) ) {
 			return [];
 		}
 
 		$items = [];
+		$counts = [];
 
 		foreach ( self::SITESTATS_ICON_MAP as $key => $icon ) {
-			$value = $this->getSiteStatValue( $key );
+			$count = SiteStats::$key();
 
-			// A zero stat formats to an empty string. Emitting the item anyway leaves a bare icon
-			// with no number beside it, and a label that screen readers announce without a count.
-			if ( $value === '' ) {
+			// A zero stat is left out: shown, it reads as a broken count rather than as nothing.
+			if ( !$count ) {
 				continue;
 			}
 
+			$counts[] = $count;
 			$items[] = [
 				'id' => $key,
 				'icon' => $icon,
-				'value' => $value,
+				'value' => $this->lang->formatNum( $count ),
 				'label' => $this->localizer->msg( "citizen-sitestats-$key-label" )->text(),
 			];
 		}
 
+		if ( !$items ) {
+			return [];
+		}
+
+		// The first stat, the article count unless the wiki has none yet, stands in for the rest
+		$summary = $items[0];
+		$summary['value'] = (string)$this->getNumberFormatter()->format( $counts[0] );
+
 		return [
 			'msg-statistics' => $this->localizer->msg( 'statistics' )->text(),
+			'data-summary' => $summary,
 			'array-sitestats-items' => $items
 		];
 	}

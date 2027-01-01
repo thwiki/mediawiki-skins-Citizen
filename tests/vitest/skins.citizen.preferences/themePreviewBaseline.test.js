@@ -40,16 +40,13 @@ afterEach( () => {
 } );
 
 describe( 'themePreviewBaseline', () => {
-	it( 'exports the six identity knobs the preview scope bridges', async () => {
+	it( 'exports the identity knobs the preview scope bridges', async () => {
 		const { IDENTITY_KNOBS } = await importFresh();
 
 		expect( IDENTITY_KNOBS ).toEqual( [
 			'--color-primary-oklch__h',
 			'--color-neutral-oklch__h',
-			'--color-progressive-oklch__h',
-			'--color-progressive-hsl__h',
-			'--color-progressive-hsl__s',
-			'--color-progressive-hsl__l'
+			'--color-neutral-0'
 		] );
 	} );
 
@@ -57,7 +54,7 @@ describe( 'themePreviewBaseline', () => {
 		document.documentElement.className = 'citizen-v4';
 		stubComputedStyle( {
 			'--color-primary-oklch__h': ' 30 ',
-			'--color-progressive-hsl__s': '60%'
+			'--color-neutral-oklch__h': '220'
 		} );
 		const { measureIdentityBaseline } = await importFresh();
 
@@ -65,7 +62,7 @@ describe( 'themePreviewBaseline', () => {
 
 		expect( baseline ).toEqual( {
 			'--color-primary-oklch__h': '30',
-			'--color-progressive-hsl__s': '60%'
+			'--color-neutral-oklch__h': '220'
 		} );
 	} );
 

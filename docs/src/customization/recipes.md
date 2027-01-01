@@ -5,31 +5,31 @@ description: Common customizations and CSS snippets for Citizen
 
 # Recipes
 
-Quick snippets and examples for common Citizen customizations. CSS recipes go in `MediaWiki:Citizen.css`, and for theme-mode selectors, see the [theming reference](/customization/theming#theme-modes).
+Quick snippets and examples for common Citizen customizations. CSS recipes go in `MediaWiki:Citizen.css`, and for theme selectors, see the [theming reference](/customization/theming#themes).
 
 ## Change the primary color
 
-Citizen uses OKLCH for its accent color, so you only need to adjust the hue. This example sets it to purple in light mode:
+Citizen uses OKLCH for its accent color, so you only need to adjust the hue. This example sets it to purple in every theme:
 
 ```css
-:root.skin-theme-clientpref-day {
-    --color-progressive-oklch__h: 301.11;
+:root {
+    --color-primary-oklch__h: 301.11;
 }
 ```
 
-If your wiki uses automatic mode, you'll also need a media query so the change applies when the device is in dark mode:
+To change it in one theme only, use that theme's [selector](/customization/theming#themes) instead. The automatic theme also needs a media query, so the change applies when the device is in dark mode:
 
 ```css
+:root.skin-theme-clientpref-night {
+    --color-primary-oklch__h: 301.11;
+}
+
 @media screen and (prefers-color-scheme: dark) {
     :root.skin-theme-clientpref-os {
-        --color-progressive-oklch__h: 301.11;
+        --color-primary-oklch__h: 301.11;
     }
 }
 ```
-
-::: tip
-To target standard dark mode without affecting pure black mode, use `.skin-theme-clientpref-night.citizen-feature-pure-black-clientpref-0`.
-:::
 
 ## Turn off image hover zoom
 
@@ -62,6 +62,84 @@ The sticky header and some overlays use a frosted glass effect — a heavier blu
 }
 ```
 
+## Add a button to the header
+
+To link to your community from the header, add a button to `.citizen-header__extra` in `MediaWiki:Citizen.js`. The group is empty by default and sits next to the menu button:
+
+```js
+$( () => {
+  const button = document.createElement( 'a' );
+  button.className = 'citizen-cdx-button--size-large cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only';
+  button.href = 'https://discord.gg/example';
+  button.title = 'Discord';
+  button.innerHTML = '<span class="citizen-ui-icon header-icon-discord"></span><span>Discord</span>';
+  document.querySelector( '.citizen-header__extra' ).append( button );
+} );
+```
+
+Then upload a single-color SVG and set it as the icon in `MediaWiki:Citizen.css`. It takes the color of the other header icons:
+
+```css
+.header-icon-discord::before {
+    mask-image: url( /images/a/ab/Discord.svg );
+}
+```
+
+Citizen hides the buttons that don't fit. With notifications showing, a 360px wide phone has room for one, and a 320px one has none. Add the link to the [main menu](../features/site-column.md#customize-the-menu) too, so everyone can reach it.
+
+## Show recent changes in the site column
+
+This adds a [panel](../features/panels.md) with the five pages changed last, below the main menu. Add it to `MediaWiki:Citizen.js`. The script waits until the reader sees the panel, because the site column can be closed:
+
+```js
+mw.hook( 'citizen.panels.register' ).add( ( { register } ) => {
+  const body = register( { id: 'mywiki-recent', label: 'Recent changes', column: 'site' } );
+  if ( !body ) {
+    return;
+  }
+
+  const showChanges = async () => {
+    await mw.loader.using( 'mediawiki.api' );
+    const { query } = await new mw.Api().get( {
+      action: 'query',
+      list: 'recentchanges',
+      rcprop: 'title|user',
+      rcnamespace: 0,
+      rctype: 'edit|new',
+      rcshow: '!bot',
+      rctoponly: true,
+      rclimit: 5,
+      maxage: 120,
+      smaxage: 120,
+      formatversion: 2
+    } );
+    if ( query.recentchanges.length === 0 ) {
+      body.parentElement.remove();
+      return;
+    }
+    body.append( ...query.recentchanges.map( ( { title, user } ) => {
+      const link = document.createElement( 'a' );
+      link.className = 'citizen-panel__link cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet';
+      link.href = mw.util.getUrl( title );
+      // Missing when an admin has hidden it
+      link.title = user || '';
+      link.textContent = title;
+      return link;
+    } ) );
+  };
+
+  const observer = new IntersectionObserver( ( entries ) => {
+    if ( entries.some( ( { isIntersecting } ) => isIntersecting ) ) {
+      observer.disconnect();
+      showChanges().catch( () => body.parentElement.remove() );
+    }
+  } );
+  observer.observe( body );
+} );
+```
+
+To change what it lists, see the [`recentchanges` API](https://www.mediawiki.org/wiki/API:RecentChanges).
+
 ## Remove or modify preferences
 
 Admins can remove or customize any built-in preference through `MediaWiki:Citizen-preferences.json`. See the [preferences documentation](/features/preferences) for the full schema.
@@ -87,7 +165,7 @@ To hide a preference from the panel entirely, set it to `null`:
 ```json
 {
   "preferences": {
-    "citizen-feature-pure-black": null,
+    "citizen-feature-image-dimming": null,
     "citizen-feature-autohide-navigation": null
   }
 }

@@ -1,3 +1,5 @@
+const { setToggleState } = require( './toggleState.js' );
+
 const COLLAPSED_CLASS = 'citizen-section--collapsed';
 const HEADING_SELECTOR = '.mw-heading, .citizen-section-heading';
 const HEADING_TAGS = 'h1, h2, h3, h4, h5, h6';
@@ -31,9 +33,10 @@ const boundRoots = new WeakSet();
  * @param {Object} deps
  * @param {Document} deps.document
  * @param {HTMLElement} deps.bodyContent
+ * @param {Object} deps.mw
  * @return {Object}
  */
-function createSections( { document, bodyContent } ) {
+function createSections( { document, bodyContent, mw } ) {
 	let labelCount = 0;
 	/**
 	 * The section wrapper a heading belongs to: a native Parsoid section or
@@ -53,19 +56,6 @@ function createSections( { document, bodyContent } ) {
 			return section;
 		}
 		return null;
-	}
-
-	/**
-	 * The element whose text names the section. Legacy heading markup keeps
-	 * it in `.mw-headline`; newer markup drops that wrapper and puts the text
-	 * — and the anchor id — straight on the heading tag.
-	 *
-	 * @param {HTMLElement} heading
-	 * @param {HTMLElement|null} headingTag
-	 * @return {HTMLElement}
-	 */
-	function getHeadingLabel( heading, headingTag ) {
-		return heading.querySelector( '.mw-headline' ) || headingTag || heading;
 	}
 
 	/**
@@ -105,7 +95,8 @@ function createSections( { document, bodyContent } ) {
 		const headingTag = heading.matches( HEADING_TAGS ) ?
 			heading :
 			heading.querySelector( HEADING_TAGS );
-		const label = getHeadingLabel( heading, headingTag );
+		// The heading tag carries the section's text and anchor id
+		const label = headingTag || heading;
 		if ( !label.id ) {
 			label.id = getUniqueLabelId();
 		}
@@ -113,10 +104,9 @@ function createSections( { document, bodyContent } ) {
 		const toggle = document.createElement( 'button' );
 		toggle.type = 'button';
 		toggle.className = TOGGLE_CLASSES;
-		toggle.setAttribute( 'aria-expanded', 'true' );
+		setToggleState( toggle, true, mw );
 		// Naming the control after its section is the disclosure convention:
-		// "Foo, button, collapsed" beats a generic label, and it keeps the
-		// wording out of i18n.
+		// "Foo, button, collapsed" beats a generic label.
 		toggle.setAttribute( 'aria-labelledby', label.id );
 
 		// After the edit links, matching where the styles render it, so reading
@@ -132,13 +122,6 @@ function createSections( { document, bodyContent } ) {
 			headingTag.after( toggle );
 		} else {
 			heading.append( toggle );
-		}
-
-		if ( headingTag === heading && label !== heading ) {
-			// Legacy markup has no wrapper, so the button lands inside the
-			// heading tag and would be folded into its accessible name. Goes
-			// when the legacy heading DOM does.
-			heading.setAttribute( 'aria-labelledby', label.id );
 		}
 	}
 
@@ -158,7 +141,7 @@ function createSections( { document, bodyContent } ) {
 			if ( child.matches( HEADING_SELECTOR ) ) {
 				const toggle = child.querySelector( `.${ TOGGLE_CLASS }` );
 				if ( toggle ) {
-					toggle.setAttribute( 'aria-expanded', ( !collapsed ).toString() );
+					setToggleState( toggle, !collapsed, mw );
 				}
 				continue;
 			}

@@ -3,9 +3,9 @@
  *
  * SkinStyles for helper classes used across special pages and actions
  * Module: mediawiki.interface.helpers.styles
- * Version: REL1_43
+ * Version: REL1_47 (aff43037)
  *
- * Date: 2025-06-25
+ * Date: 2026-12-30
 */
 
 @import 'mediawiki.skin.variables.less';
@@ -21,13 +21,12 @@
 	font-weight: var( --font-weight-semi-bold );
 }
 
-// Backported from T381315 for MW 1.43
+// Core styles these with .cdx-mixin-link-base() (T381315); give them Citizen's link colors
 .mw-logevent-actionlink,
 .mw-logevent-tool,
 .mw-diff-tool,
-.mw-pager-tools {
+.mw-change-tools {
 	a {
-		.cdx-mixin-link-base();
 		.citizen-cdx-mixin-link-base-overrides();
 	}
 }

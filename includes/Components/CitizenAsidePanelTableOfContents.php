@@ -5,7 +5,7 @@ declare( strict_types=1 );
 namespace MediaWiki\Skins\Citizen\Components;
 
 use MediaWiki\Config\Config;
-use MessageLocalizer;
+use MediaWiki\Language\MessageLocalizer;
 
 /**
  * CitizenAsidePanelTableOfContents component
@@ -29,10 +29,6 @@ class CitizenAsidePanelTableOfContents implements CitizenAsidePanel {
 		return $this->localizer->msg( 'toc' )->text();
 	}
 
-	public function getIcon(): string {
-		return 'listBullet';
-	}
-
 	public function getOrder(): int {
 		return 20;
 	}
@@ -45,10 +41,6 @@ class CitizenAsidePanelTableOfContents implements CitizenAsidePanel {
 		return self::PLACEMENT_STICKY;
 	}
 
-	public function getModule(): ?string {
-		return null;
-	}
-
 	public function getTemplateData(): array {
 		if ( !$this->hasContent() ) {
 			return [];
@@ -59,7 +51,7 @@ class CitizenAsidePanelTableOfContents implements CitizenAsidePanel {
 		foreach ( $sections as &$section ) {
 			if ( $section['is-top-level-section'] && $section['is-parent-section'] ) {
 				$section['citizen-button-label'] =
-					// @phan-suppress-next-line SecurityCheck-XSS $section['line'] is pre-escaped HTML from the parser
+					// $section['line'] is pre-escaped HTML from the parser
 					$this->localizer->msg( 'citizen-toc-toggle-button-label' )
 						->rawParams( $section['line'] )
 						->escaped();

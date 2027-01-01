@@ -5,10 +5,11 @@
  *  - root, empty input: lists the current page's categories from
  *    mw.config.get('wgCategories'), no API call.
  *  - root, typed query: prefixsearch on the Category namespace.
- *  - drilled, empty input: categorymembers of the deepest stack entry,
- *    subcategories first then pages.
- *  - drilled, typed query: same fetch, filtered client-side by
- *    case-insensitive title startsWith.
+ *  - drilled, empty input: first page of categorymembers of the deepest
+ *    stack entry, subcategories first then pages.
+ *  - drilled, typed query: members of that category, followed across a
+ *    limited number of continuation pages and cached for the category,
+ *    then filtered client-side by case-insensitive title substring.
  */
 const { cdxIconTag, cdxIconArticle, cdxIconEdit } = require( '../icons.json' );
 const isAbortError = require( '../utils/isAbortError.js' );
@@ -16,16 +17,18 @@ const config = require( '../config.json' );
 const { defineMode } = require( '../services/defineMode.js' );
 
 const CATEGORY_NS_ID = 14;
-
-// Paginate categorymembers so client-side filtering can see more than the
-// first page. The API has no title filter, so this is the only way to search
-// further inside a category.
-const MEMBER_PAGE_SIZE = 500;
-const MEMBER_MAX_PAGES = 4;
 const CATEGORY_NS_NAME = 'Category';
+// Every result is rendered as a row, so this caps both the browsed page and
+// the filtered matches.
+const MEMBER_RESULT_LIMIT = 50;
+// Filtering looks past the first page, but a category can hold any number of
+// members, so the walk stops after a fixed number of requests. 500 is the most
+// the API returns to a user without the apihighlimits right.
+const MEMBER_WALK_LIMIT = 500;
+const MEMBER_WALK_MAX_REQUESTS = 10;
 
 /**
- * Normalize a category title (bare, localized or canonical) into a
+ * Normalize a category title (bare, localized or canonical) into an
  * mw.Title instance in the Category namespace.
  *
  * @param {string} value
@@ -42,6 +45,18 @@ function normalizeCategoryTitle( value ) {
 	} catch ( error ) {
 		return null;
 	}
+}
+
+/**
+ * Strip the namespace prefix from the title of a page in the Category
+ * namespace. The prefix is the wiki's own name for the namespace, such as
+ * `分类:` on a Simplified Chinese wiki, not necessarily `Category:`.
+ *
+ * @param {string} title
+ * @return {string}
+ */
+function stripPrefix( title ) {
+	return title ? title.slice( title.indexOf( ':' ) + 1 ) : '';
 }
 
 /**
@@ -136,13 +151,40 @@ function getCurrentPageCategoryItems() {
 }
 
 /**
+ * Split raw categorymembers into subcategory items followed by page items.
+ *
+ * Continuation pages arrive in sort-key order, so the split has to happen
+ * after every page is collected. Splitting each response on its own would
+ * put a later subcategory behind an earlier page.
+ *
+ * @param {Array<{ns: number, title: string}>} members
+ * @return {Array<Object>}
+ */
+function adaptMembers( members ) {
+	const subcats = [];
+	const pages = [];
+	members.forEach( ( m ) => {
+		if ( m.ns === CATEGORY_NS_ID ) {
+			subcats.push( adaptCategoryItem( stripPrefix( m.title ) ) );
+		} else {
+			pages.push( adaptPageItem( m ) );
+		}
+	} );
+	return subcats.concat( pages );
+}
+
+/**
  * Factory for the category mode.
  *
  * @param {typeof mw.Api} ApiConstructor mw.Api constructor.
  * @return {Object}
  */
 function createCategoryMode( ApiConstructor ) {
-	const membersCache = new Map();
+	// The walk that filtering reads from, shared across keystrokes. Only the
+	// category being filtered is kept.
+	/** @type {{title: string, controller: AbortController, members: Promise<Array<Object>>}|null} */
+	let memberWalk = null;
+
 	async function searchCategories( subQuery, signal ) {
 		const api = new ApiConstructor();
 		try {
@@ -158,7 +200,7 @@ function createCategoryMode( ApiConstructor ) {
 			}, { signal } );
 
 			const hits = data?.query?.prefixsearch || [];
-			return hits.map( ( hit ) => adaptCategoryItem( hit.title ) );
+			return hits.map( ( hit ) => adaptCategoryItem( stripPrefix( hit.title ) ) );
 		} catch ( error ) {
 			if ( isAbortError( error ) ) {
 				return [];
@@ -168,75 +210,128 @@ function createCategoryMode( ApiConstructor ) {
 		}
 	}
 
-	async function fetchMembers( categoryTitle, signal, maxPages = 1 ) {
+	/**
+	 * @param {string} title Category title, with or without the local prefix.
+	 * @param {AbortSignal|undefined} signal
+	 * @param {number} limit
+	 * @param {string} [cmcontinue]
+	 * @return {Promise<Object>}
+	 */
+	async function requestMembers( title, signal, limit, cmcontinue ) {
 		const api = new ApiConstructor();
-		const titleObj = normalizeCategoryTitle( categoryTitle );
-		const cmtitle = titleObj ? titleObj.getPrefixedText() : categoryTitle;
-		let entry = membersCache.get( cmtitle );
-		if ( !entry ) {
-			entry = { items: [], continueToken: undefined, pages: 0, pending: null };
-			membersCache.set( cmtitle, entry );
+		const titleObj = normalizeCategoryTitle( title );
+		const params = {
+			action: 'query',
+			format: 'json',
+			list: 'categorymembers',
+			cmtitle: titleObj ?
+				titleObj.getPrefixedText() :
+				CATEGORY_NS_NAME + ':' + title,
+			cmtype: 'subcat|page',
+			cmlimit: limit,
+			maxage: config.wgSearchSuggestCacheExpiry,
+			smaxage: config.wgSearchSuggestCacheExpiry
+		};
+		if ( cmcontinue ) {
+			params.cmcontinue = cmcontinue;
 		}
-		// Collapse concurrent calls (the palette may resolve the same mode
-		// twice) onto one in-flight request chain.
-		if ( entry.pending ) {
-			await entry.pending.catch( () => {} );
-		}
-		if ( entry.pages > 0 && ( !entry.continueToken || entry.pages >= maxPages ) ) {
-			return entry.items;
-		}
-		entry.pending = ( async () => {
-			for ( let i = entry.pages; i < maxPages; i++ ) {
-				if ( entry.pages > 0 && !entry.continueToken ) {
-					break;
-				}
-				const params = {
-					action: 'query',
-					format: 'json',
-					list: 'categorymembers',
-					cmtitle: cmtitle,
-					cmtype: 'subcat|page',
-					cmlimit: MEMBER_PAGE_SIZE,
-					maxage: config.wgSearchSuggestCacheExpiry,
-					smaxage: config.wgSearchSuggestCacheExpiry
-				};
-				if ( entry.continueToken ) {
-					params.cmcontinue = entry.continueToken;
-				}
-				const data = await api.get( params, { signal } );
-				const members = data?.query?.categorymembers || [];
-				members.forEach( ( m ) => {
-					entry.items.push( m.ns === CATEGORY_NS_ID ?
-						adaptCategoryItem( m.title ) :
-						adaptPageItem( m ) );
-				} );
-				entry.continueToken = data?.continue?.cmcontinue;
-				entry.pages += 1;
-			}
-		} )();
-		try {
-			await entry.pending;
-		} catch ( error ) {
-			if ( !isAbortError( error ) ) {
-				mw.log.error( '[commandPalette] Category members fetch failed:', error );
-			}
-		} finally {
-			entry.pending = null;
-		}
-		// Keep subcategories before pages, mirroring the API ordering.
-		entry.items.sort( ( a, b ) => ( a.type === 'category' ? 0 : 1 ) - ( b.type === 'category' ? 0 : 1 ) );
-		return entry.items;
+		return api.get( params, signal ? { signal } : {} );
 	}
-	function hasMoreMembers( categoryTitle ) {
-		const titleObj = normalizeCategoryTitle( categoryTitle );
-		const cmtitle = titleObj ? titleObj.getPrefixedText() : categoryTitle;
-		const entry = membersCache.get( cmtitle );
-		return !!( entry && entry.continueToken );
+
+	async function fetchMembers( title, signal ) {
+		try {
+			const data = await requestMembers( title, signal, MEMBER_RESULT_LIMIT );
+			return adaptMembers( data?.query?.categorymembers || [] );
+		} catch ( error ) {
+			if ( isAbortError( error ) ) {
+				return [];
+			}
+			mw.log.error( '[commandPalette] Category members fetch failed:', error );
+			return [];
+		}
+	}
+
+	/**
+	 * Walk the categorymembers continuation pages of one category, up to
+	 * MEMBER_WALK_MAX_REQUESTS.
+	 *
+	 * @param {string} title Category title, with or without the local prefix.
+	 * @param {AbortSignal} signal
+	 * @param {Array<{ns: number, title: string}>} raw Receives the members as
+	 *   they arrive, so a failed walk still leaves the ones it collected.
+	 */
+	async function collectMembers( title, signal, raw ) {
+		let cmcontinue;
+
+		for ( let i = 0; i < MEMBER_WALK_MAX_REQUESTS; i++ ) {
+			const data = await requestMembers(
+				title, signal, MEMBER_WALK_LIMIT, cmcontinue
+			);
+			const batch = data?.query?.categorymembers || [];
+			batch.forEach( ( member ) => {
+				raw.push( member );
+			} );
+			cmcontinue = data?.continue?.cmcontinue;
+			if ( !cmcontinue ) {
+				break;
+			}
+		}
+	}
+
+	function dropMemberWalk() {
+		if ( memberWalk ) {
+			memberWalk.controller.abort();
+			memberWalk = null;
+		}
+	}
+
+	/**
+	 * Members of a category for filtering, from the current walk if it is for
+	 * the same category.
+	 *
+	 * The walk has its own abort signal, not the query's: the palette aborts
+	 * the previous getResults on each keystroke, and restarting a multi-page
+	 * walk would keep a large category from finishing while the user types.
+	 *
+	 * A failed walk resolves with the members it collected and is not kept, so
+	 * the next filter retries.
+	 *
+	 * @param {string} title Category title, with or without the local prefix.
+	 * @return {Promise<Array<Object>>}
+	 */
+	function loadMembers( title ) {
+		if ( memberWalk && memberWalk.title === title ) {
+			return memberWalk.members;
+		}
+		dropMemberWalk();
+
+		const controller = new AbortController();
+		const raw = [];
+		const members = collectMembers( title, controller.signal, raw )
+			.catch( ( error ) => {
+				if ( memberWalk && memberWalk.controller === controller ) {
+					memberWalk = null;
+				}
+				if ( !isAbortError( error ) ) {
+					mw.log.error( '[commandPalette] Category members fetch failed:', error );
+				}
+			} )
+			.then( () => adaptMembers( raw ) );
+		memberWalk = { title, controller, members };
+		return members;
 	}
 
 	async function getResults( subQuery, signal, _tokens, modeContext ) {
 		const context = Array.isArray( modeContext ) ? modeContext : [];
 		const drilled = context.length > 0 ? context[ context.length - 1 ] : null;
+
+		// Entering or leaving a category and clearing the input all arrive here
+		// as an empty query. Dropping the walk then stops requests nobody is
+		// waiting for, and keeps the list from outliving the HTTP cache lifetime
+		// set on the requests.
+		if ( !drilled || !subQuery ) {
+			dropMemberWalk();
+		}
 
 		if ( !drilled ) {
 			if ( !subQuery ) {
@@ -245,20 +340,15 @@ function createCategoryMode( ApiConstructor ) {
 			return await searchCategories( subQuery, signal );
 		}
 
-		const members = await fetchMembers( drilled.title, signal );
 		if ( !subQuery ) {
-			return members;
+			return await fetchMembers( drilled.title, signal );
 		}
-		let results = filterByQuery( members, subQuery );
-		let pages = 1;
-		// The API cannot filter by title; keep paging while the query has no
-		// match and the category has more members.
-		while ( results.length === 0 && pages < MEMBER_MAX_PAGES && hasMoreMembers( drilled.title ) ) {
-			await fetchMembers( drilled.title, signal, pages + 1 );
-			results = filterByQuery( members, subQuery );
-			pages += 1;
+
+		const members = await loadMembers( drilled.title );
+		if ( signal && signal.aborted ) {
+			return [];
 		}
-		return results;
+		return filterByQuery( members, subQuery ).slice( 0, MEMBER_RESULT_LIMIT );
 	}
 
 	function onResultSelect( item ) {

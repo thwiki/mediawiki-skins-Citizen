@@ -16,38 +16,58 @@ If you are getting started, check out the [How to use Dev Tools guide](https://r
 
 ### Primary color
 
-Citizen uses the **OKLCH** color model for its primary color (called "progressive" in MediaWiki). OKLCH keeps colors perceptually consistent across light and dark mode. The default is a standard blue (`#36c`) — most wikis only need to change the hue.
+Citizen builds its palette in the **OKLCH** color model, which keeps colors perceptually consistent across light and dark themes. The primary color (called "progressive" in MediaWiki) is a standard blue by default, and two hues are all most wikis need to change:
 
 | Property | Description | Default value |
 | :--- | :--- | :--- |
-| `--color-progressive-oklch__l` | Lightness. | `53.25%` |
-| `--color-progressive-oklch__c` | Chroma (saturation). | `0.1679` |
-| `--color-progressive-oklch__h` | Hue — the easiest way to rebrand. | `262.29` |
+| `--color-primary-oklch__h` | Hue of the accent — links, buttons and focus rings. The easiest way to rebrand. | `262.29` |
+| `--color-neutral-oklch__h` | Hue of the tint on surfaces and text. Follows the primary hue unless you set it. | `var( --color-primary-oklch__h )` |
 
-::: warning Deprecated
-The HSL fallback variables are soft-deprecated and will be removed in a future version. Use the OKLCH variables above instead.
+```css
+:root {
+    --color-primary-oklch__h: 150;
+}
+```
 
-| Property | Description |
-| :--- | :--- |
-| `--color-progressive-hsl__h` | Hue |
-| `--color-progressive-hsl__s` | Saturation |
-| `--color-progressive-hsl__l` | Lightness |
+### Neutral colors
 
-:::
+Backgrounds and text come from a ramp of 12 neutral colors, `--color-neutral-0` (lightest) to `--color-neutral-1000` (darkest). Citizen, Codex and most extensions share it, so this is the best place to recolor the whole interface, including hover and active states.
 
-### Surface colors
+If a different tint is all you need, set `--color-neutral-oklch__h` from the table above. To change only the page background in light themes, which is white by default, set `--color-neutral-0`:
 
-Surface colors form the depth hierarchy of the UI — lower numbers sit further back.
+```css
+:root {
+    --color-neutral-0: #fffaf0;
+}
+```
 
-| Property | Description |
-| :--- | :--- |
-| `--color-surface-0` | Page background. |
-| `--color-surface-1` | Cards, modals, and dropdowns. |
-| `--color-surface-2` | Raised elements within cards. |
-| `--color-surface-3` | Hover states and subtle highlights. |
-| `--color-surface-4` | Active states and strong highlights. |
+For full control, override the whole ramp. The selector leaves out the Black theme, which has its own ramp. If you've [created a theme](#creating-a-theme) that only sets hues, add its class to the `:not()` as well, or it takes on these colors:
 
-### Text colors
+```css
+:where( :root:not( .skin-theme-clientpref-black ) ) {
+    --color-neutral-0: #fffaf0;
+    --color-neutral-50: #fbf6ec;
+    --color-neutral-100: #f3ede2;
+    /* …through to --color-neutral-1000 */
+}
+```
+
+Light and dark themes read the same ramp from opposite ends, so keep the steps in order from light to dark:
+
+| Steps | Light theme | Dark theme |
+| :--- | :--- | :--- |
+| `0` | Page background | Not used |
+| `50` – `300` | Backgrounds, from cards to active states | Text |
+| `400` – `500` | Disabled and placeholder text | Secondary and placeholder text |
+| `600` – `1000` | Text | Backgrounds, from active states to the page |
+
+Check the contrast between text and backgrounds after you change the ramp. Borders don't come from it: they use a separate ramp, `--color-gray-50` to `--color-gray-1000`.
+
+### Individual colors
+
+You can also override a single color. This suits small adjustments to text, because it changes only the parts of the interface that use that exact property. For backgrounds, change the [neutral colors](#neutral-colors) instead: Citizen, Codex and extensions use different properties for them, so overriding one leaves the others behind.
+
+These are the ones most wikis change, and [Colors](/reference/colors) lists the rest:
 
 | Property | Description |
 | :--- | :--- |
@@ -110,34 +130,9 @@ The page width options are user preferences — users pick from Standard, Wide, 
 | Wide | `:root.citizen-feature-custom-width-clientpref-wide` | `1600px` |
 | Full | `:root.citizen-feature-custom-width-clientpref-full` | `100vw` |
 
-## Theme modes
+## Themes
 
-Citizen supports Light, Dark, Pure Black, and Automatic modes. Use these selectors in `MediaWiki:Citizen.css` to apply mode-specific styles:
-
-| Mode | Selector |
-| :--- | :--- |
-| Light | `.skin-theme-clientpref-day` |
-| Dark | `.skin-theme-clientpref-night` |
-| Pure black | `.skin-theme-clientpref-night.citizen-feature-pure-black-clientpref-1` |
-| Automatic | `.skin-theme-clientpref-os` |
-
-Theming works differently on the Citizen 4 preview — see [Themes (Citizen 4 preview)](#themes-citizen-4-preview) below.
-
-### Inverting images in dark mode
-
-Some images, especially black text or icons on a transparent background, become invisible in dark mode. Citizen exposes a `--filter-invert` CSS variable that inverts colors only when a dark theme is active. Apply it to the element containing the image:
-
-```css
-filter: var( --filter-invert );
-```
-
-## Themes (Citizen 4 preview)
-
-::: warning Preview (Citizen 4)
-This section describes theming in Citizen 4. Until it ships, these features require the [preview channel](../contribute/preview-channel.md).
-:::
-
-In Citizen 4, themes replace theme modes: a theme is a named set of overrides for the CSS custom properties documented throughout this page. The picker offers Black alongside Light, Dark, and Automatic, and the pure black switch is retired: its look ships as the Black theme, so pick Black in the preferences panel if you had it enabled.
+A theme is a named set of overrides for the CSS custom properties documented throughout this page. Readers pick one in the preferences panel, which offers Light, Dark, Black and Automatic, plus any theme your wiki adds. Use these selectors in `MediaWiki:Citizen.css` to apply theme-specific styles:
 
 | Theme | Selector |
 | :--- | :--- |
@@ -146,6 +141,14 @@ In Citizen 4, themes replace theme modes: a theme is a named set of overrides fo
 | Black | `.skin-theme-clientpref-black` |
 | Automatic | `.skin-theme-clientpref-os` |
 | Wiki-defined | `.skin-theme-clientpref-<value>` |
+
+### Inverting images in dark mode
+
+Some images, especially black text or icons on a transparent background, become invisible in dark mode. Citizen exposes a `--filter-invert` CSS variable that inverts colors only when a dark theme is active. Apply it to the element containing the image:
+
+```css
+filter: var( --filter-invert );
+```
 
 ### Creating a theme
 
@@ -185,6 +188,7 @@ Add a block to `MediaWiki:Citizen.css` keyed to your theme's value, starting wit
     --opacity-glass: 0.8;
     --shadow-opacity: 0.44;
     --filter-invert: invert( 1 ) hue-rotate( 180deg );
+    --mix-blend-mode-blend: screen;
 
     /* Your palette — override only what differs from the default dark theme */
     --color-primary-oklch__h: 220;
@@ -194,9 +198,7 @@ Add a block to `MediaWiki:Citizen.css` keyed to your theme's value, starting wit
 
 Use the bare `.skin-theme-clientpref-<value>` class (no `:root` prefix) — that is what lets the preferences panel paint a true-color preview of your theme.
 
-Every property you don't override falls through to the default palette's [`light-dark()` pairs](../guide/migrating-to-citizen-4.md#light-and-dark-are-one-declaration-now) — color values that carry a light and a dark side and resolve per `color-scheme`. A dark theme starts from the built-in dark palette, a light theme (`color-scheme: light`) from the light palette, and you sculpt from there. The hue channels are the most useful knobs — `--color-primary-oklch__h` alone rebrands the accent, and `--color-neutral-oklch__h` tints the surfaces to match; see [Rebranding the primary color](../guide/migrating-to-citizen-4.md#rebranding-the-primary-color) for how the two relate.
-
-One limitation to know about: a few dark-mode extras are keyed to the built-in themes by name — the image dimming preference, and dark-mode fixes for some extensions — so they don't fire for custom themes. If your theme needs one of them, replicate it in your theme's CSS block.
+Every property you don't override falls through to the default palette's [`light-dark()` pairs](../guide/migrating-to-citizen-4.md#light-and-dark-are-one-declaration-now) — color values that carry a light and a dark side and resolve per `color-scheme`. A dark theme starts from the built-in dark palette, a light theme (`color-scheme: light`) from the light palette, and you sculpt from there. The [hue channels](#primary-color) are the most useful knobs — `--color-primary-oklch__h` alone rebrands the accent, and `--color-neutral-oklch__h` tints the surfaces to match. For colors a hue can't reach, override the [neutral ramp](#neutral-colors), which is how the built-in Black theme works.
 
 ::: tip
 Make your theme the default for new visitors by adding `"default": "ocean"` to the `skin-theme` block you set up above — alongside `options`, not instead of it, so the theme stays registered in the picker.

@@ -1004,3 +1004,18 @@ a:not( [ href ] ) {
 .catlinks ul {
 	align-items: baseline;
 }
+
+/* [THBWiki] 站点栏页脚统计徽标隐藏：页脚只含 SiteStats 分部（SiteColumn.mustache），
+ * 整块隐藏后「10.6万 条目」按钮不再在菜单里占位。 */
+.citizen-site-column__footer {
+	display: none;
+}
+
+/* [THBWiki] 核心 THB 补丁把 span.mw-editsection 留在 <hN> 内（1.39 结构，
+ * HandleSectionLinks::makeHeading），而 Citizen v4 的 interface-edit-section-links.less
+ * 把 .mw-editsection 设为块级 flex，进了标题就被块级排版顶到标题文字下面一行。
+ * 限定 hN 内子级形态改回 inline，编辑链接与标题保持同行。 */
+:is( h1, h2, h3, h4, h5, h6 ) > .mw-editsection {
+	display: inline-flex;
+	vertical-align: middle;
+}

@@ -1019,3 +1019,22 @@ a:not( [ href ] ) {
 	display: inline-flex;
 	vertical-align: middle;
 }
+
+/* [THBWiki] 文件页排序：CollisionManager 的碰撞消歧框（.disambig-box）与 PageNotice 的
+ * 顶部通知（.ext-pagenotice-top-notice-ns）均由 prependHTML 注入 #mw-content-text，
+ * DOM 顺序通知在前；需求要求消歧框在通知上方。两者皆无 RL 模块可挂 skin.json 注册，
+ * 故放本适配层：内容区改纵向 flex 并用 order 交换。限定 ns-6 且两框同页时生效，
+ * 其余页面无副作用。 */
+body.ns-6 #mw-content-text:has( > .disambig-box ):has( > .ext-pagenotice-top-notice-ns ) {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+
+	> .disambig-box {
+		order: -2;
+	}
+
+	> .ext-pagenotice-top-notice-ns {
+		order: -1;
+	}
+}

@@ -1,0 +1,129 @@
+/*
+ * Citizen
+ *
+ * SkinStyles for Extension:SocialProfile
+ * Module: ext.socialprofile.special.updateprofile.css
+ * Version: REL1_47 (6c22d55)
+ *
+ * Date: 2027-01-02
+ */
+
+// Special:UpdateProfile under Citizen: align the form with skin tokens
+// and turn the two-column float layout into a responsive grid.
+.profile-info {
+	display: grid;
+	grid-template-columns: minmax(120px, 200px) minmax(0, 1fr);
+	column-gap: 16px;
+	row-gap: 8px;
+	align-items: start;
+	padding: 16px 0;
+}
+
+.profile-info > p {
+	margin: 0;
+}
+
+.profile-info > .profile-update-title {
+	grid-column: 1 / -1;
+	color: var( --color-base, #202122 );
+	margin: 8px 0 0 0 !important;
+}
+
+.profile-info > .profile-update-unit-left {
+	float: none;
+	width: auto;
+	grid-column: 1;
+	padding-top: 5px;
+	color: var( --color-subtle, #54595d );
+}
+
+.profile-info > .profile-update-unit,
+.profile-info > .profile-update-unit-small {
+	float: none;
+	width: auto;
+	max-width: 450px;
+	grid-column: 2;
+}
+
+.profile-info > .profile-update-unit-small {
+	color: var( --color-subtle, #54595d );
+}
+
+.profile-info input[type="text"],
+.profile-info select,
+.profile-info textarea {
+	width: 100%;
+	max-width: 450px;
+	padding: 4px 8px;
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+	background-color: var( --background-color-base, #fff );
+	color: var( --color-base, #202122 );
+}
+
+.profile-update-button {
+	background-color: var( --color-progressive, #36c );
+	border: none;
+	border-radius: 2px;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 700;
+	padding: 6px 12px;
+}
+
+// Privacy dropdown trigger: restyle the fixed blue block into a
+// themed chip while keeping the extension's eye icon.
+.eye-container {
+	position: relative;
+	width: auto;
+	height: auto;
+	padding: 2px 8px 2px 25px;
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+	background-color: var( --background-color-base, #fff );
+	background-repeat: no-repeat;
+	background-position: 6px center;
+}
+
+.eye-container .title {
+	padding: 0;
+	border: none;
+	background: none;
+	color: var( --color-base, #202122 );
+	cursor: pointer;
+}
+
+.eye-container .menu {
+	position: absolute;
+	z-index: 10;
+	min-width: 120px;
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+	background-color: var( --background-color-base, #fff );
+	box-shadow: 0 2px 4px rgba( 0, 0, 0, 0.1 );
+}
+
+.eye-container .menu .item {
+	padding: 4px 10px;
+	color: var( --color-base, #202122 );
+	cursor: pointer;
+}
+
+.eye-container .menu .item:hover {
+	background-color: var( --background-color-neutral-subtle, #eaecf0 );
+}
+
+@media screen and ( max-width: 750px ) {
+	.profile-info {
+		display: block;
+	}
+
+	.profile-info > .profile-update-unit-left {
+		padding-top: 0;
+	}
+
+	.profile-info > .profile-update-unit,
+	.profile-info > .profile-update-unit-small {
+		max-width: 100%;
+	}
+}

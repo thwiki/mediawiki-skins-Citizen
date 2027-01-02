@@ -955,6 +955,8 @@
 			"+smw.tableprinter.datatable": "skinStyles/extensions/SemanticMediaWiki/smw.tableprinter.datatable.less",
 			"+smw.ui.styles": "skinStyles/extensions/SemanticMediaWiki/smw.ui.styles.less",
 			"+ext.socialprofile.userprofile.css": "skinStyles/extensions/SocialProfile/ext.socialprofile.userprofile.css.less",
+			"+ext.socialprofile.special.updateprofile.css": "skinStyles/extensions/SocialProfile/ext.socialprofile.special.updateprofile.css.less",
+			"+ext.socialprofile.userprofile.tabs.css": "skinStyles/extensions/SocialProfile/ext.socialprofile.userprofile.tabs.css.less",
 			"+ext.srf.d3.chart.bubble": "skinStyles/extensions/SemanticResultFormats/d3/ext.srf.d3.chart.bubble.less",
 			"+ext.srf.d3.chart.treemap": "skinStyles/extensions/SemanticResultFormats/d3/ext.srf.d3.chart.treemap.less",
 			"+ext.srf.d3.common": "skinStyles/extensions/SemanticResultFormats/d3/ext.srf.d3.common.less",

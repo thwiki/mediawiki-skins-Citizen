@@ -1,0 +1,55 @@
+/*
+ * Citizen
+ *
+ * SkinStyles for Extension:SocialProfile
+ * Module: ext.socialprofile.userprofile.tabs.css
+ * Version: REL1_47 (6c22d55)
+ *
+ * Date: 2027-01-02
+ */
+
+// Integrate the profile navigation tabs into Citizen: segmented chips
+// instead of floated fixed-height green blocks.
+.profile-tab-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 16px 0;
+}
+
+.profile-tab,
+.profile-tab-on {
+	float: none;
+	height: auto;
+	min-width: 72px;
+	margin: 0;
+	padding: 6px 12px;
+	border-radius: 2px;
+	background-color: var( --background-color-neutral-subtle, #eaecf0 );
+	text-align: center;
+}
+
+.profile-tab a,
+.profile-tab-on a {
+	color: var( --color-subtle, #54595d );
+	font-weight: 400;
+	text-decoration: none;
+}
+
+.profile-tab a:hover {
+	color: var( --color-progressive, #36c );
+}
+
+.profile-tab a:visited {
+	color: var( --color-subtle, #54595d );
+}
+
+.profile-tab-on {
+	background-color: var( --color-progressive, #36c );
+}
+
+.profile-tab-on a,
+.profile-tab-on a:visited {
+	color: #fff;
+	font-weight: 700;
+}

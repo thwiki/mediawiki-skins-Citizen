@@ -98,9 +98,10 @@ div.eye-container[ fieldkey ] {
 }
 
 // Tab bar: the extension's ProfileTabs.css sets 12px only on the
-// selected tab (.profile-tab-on); pin one size for the whole bar.
-.profile-tab,
-.profile-tab-on {
+// selected tab (.profile-tab-on) and its module lands later in the
+// bundle, so pin one size for the whole bar with bar-scoped specificity.
+.profile-tab-bar .profile-tab,
+.profile-tab-bar .profile-tab-on {
 	font-size: 13px;
 }
 

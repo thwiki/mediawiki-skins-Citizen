@@ -24,7 +24,31 @@
 			.replace( /\$\{userid\}/g, userId );
 	}
 
+	/**
+	 * 用户菜单浮层中「头像 + 名字 + 成就头衔」整块可点（用户反馈 2027-01-02）：
+	 * 点击空白处跳转该用户页；块内既有链接保持自身点击，不被覆盖。
+	 * 悬停底色 affordance 见 thb.less 的 .citizen-userInfo-title 规则。
+	 */
+	function enhanceUserInfoClick() {
+		const title = document.querySelector( '.citizen-userInfo-title' );
+		if ( !title ) {
+			return;
+		}
+		const link = title.querySelector( 'a' );
+		const href = link && link.getAttribute( 'href' );
+		if ( !href ) {
+			return;
+		}
+		title.addEventListener( 'click', ( event ) => {
+			if ( event.target.closest( 'a' ) ) {
+				return;
+			}
+			window.location.href = href;
+		} );
+	}
+
 	function init() {
+		enhanceUserInfoClick();
 		const icon = document.querySelector( '.citizen-userMenu .citizen-ui-icon' );
 		if ( !icon ) {
 			return;

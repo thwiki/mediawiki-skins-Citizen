@@ -1038,3 +1038,14 @@ body.ns-6 #mw-content-text:has( > .disambig-box ):has( > .ext-pagenotice-top-not
 		order: -1;
 	}
 }
+
+/* [THBWiki] 用户菜单浮层：头像+名字整块可点（点击逻辑在 thb-userMenu.js），
+   悬停加底色作 affordance，与胶囊控件体系一致 */
+.citizen-userInfo-title {
+	cursor: pointer;
+	border-radius: 2px;
+
+	&:hover {
+		background-color: var( --background-color-neutral-subtle, #eaecf0 );
+	}
+}

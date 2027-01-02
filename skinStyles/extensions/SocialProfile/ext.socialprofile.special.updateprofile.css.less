@@ -12,9 +12,8 @@
 // and turn the two-column float layout into a responsive grid.
 .profile-info {
 	display: grid;
-	grid-template-columns: minmax(120px, 200px) minmax(0, 1fr);
-	column-gap: 16px;
-	row-gap: 8px;
+	grid-template-columns: minmax( 120px, 200px ) minmax( 0, 1fr );
+	gap: 8px 16px;
 	align-items: start;
 	padding: 16px 0;
 }
@@ -25,14 +24,14 @@
 
 .profile-info > .profile-update-title {
 	grid-column: 1 / -1;
-	color: var( --color-base, #202122 );
 	margin: 8px 0 0 0 !important;
+	color: var( --color-base, #202122 );
 }
 
 .profile-info > .profile-update-unit-left {
 	float: none;
-	width: auto;
 	grid-column: 1;
+	width: auto;
 	padding-top: 5px;
 	color: var( --color-subtle, #54595d );
 }
@@ -40,77 +39,109 @@
 .profile-info > .profile-update-unit,
 .profile-info > .profile-update-unit-small {
 	float: none;
+	grid-column: 2;
 	width: auto;
 	max-width: 450px;
-	grid-column: 2;
 }
 
 .profile-info > .profile-update-unit-small {
 	color: var( --color-subtle, #54595d );
 }
 
-.profile-info input[type="text"],
+.profile-info input[ type='text' ],
 .profile-info select,
 .profile-info textarea {
 	width: 100%;
 	max-width: 450px;
 	padding: 4px 8px;
+	color: var( --color-base, #202122 );
+	background-color: var( --background-color-base, #fff );
 	border: 1px solid var( --border-color-base, #a2a9b1 );
 	border-radius: 2px;
-	background-color: var( --background-color-base, #fff );
-	color: var( --color-base, #202122 );
 }
 
 .profile-update-button {
-	background-color: var( --color-progressive, #36c );
-	border: none;
-	border-radius: 2px;
-	color: #fff;
+	padding: 6px 12px;
 	font-size: 13px;
 	font-weight: 700;
-	padding: 6px 12px;
+	color: #fff;
+	background-color: var( --color-progressive, #36c );
+	border: 0;
+	border-radius: 2px;
 }
 
-// Privacy dropdown trigger: restyle the fixed blue block into a
-// themed chip while keeping the extension's eye icon.
+// Privacy dropdown trigger: restyle the fixed blue block into a themed
+// chip while keeping the extension's eye icon. The extension's float-era
+// relative offsets (top:-25px plus per-fieldkey 5px/10px) made the chip
+// overlap neighbouring labels once the form became a grid, so reset them
+// and let the chip flow in layout (user feedback 2027-01-02).
 .eye-container {
 	position: relative;
+	top: 0;
 	width: auto;
 	height: auto;
 	padding: 2px 8px 2px 25px;
-	border: 1px solid var( --border-color-base, #a2a9b1 );
-	border-radius: 2px;
 	background-color: var( --background-color-base, #fff );
 	background-repeat: no-repeat;
 	background-position: 6px center;
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+	box-shadow: none;
+	opacity: 1;
+}
+
+// The extension offsets chips per fieldkey against the old float flow;
+// neutralise those offsets inside the grid.
+div.eye-container[ fieldkey ] {
+	top: 0;
+	margin: 4px 0 0 0;
+}
+
+// Tab bar: the extension's ProfileTabs.css sets 12px only on the
+// selected tab (.profile-tab-on); pin one size for the whole bar.
+.profile-tab,
+.profile-tab-on {
+	font-size: 13px;
 }
 
 .eye-container .title {
 	padding: 0;
-	border: none;
-	background: none;
 	color: var( --color-base, #202122 );
 	cursor: pointer;
+	background: none;
+	border: 0;
 }
 
+// Dropdown: anchor the themed menu under the chip; extension items are
+// 18px blue blocks with a baked-in icon, so clean their typography.
 .eye-container .menu {
 	position: absolute;
+	top: calc( 100% + 4px );
+	left: 0;
 	z-index: 10;
 	min-width: 120px;
+	padding: 4px 0;
+	background-color: var( --background-color-base, #fff );
 	border: 1px solid var( --border-color-base, #a2a9b1 );
 	border-radius: 2px;
-	background-color: var( --background-color-base, #fff );
 	box-shadow: 0 2px 4px rgba( 0, 0, 0, 0.1 );
 }
 
 .eye-container .menu .item {
-	padding: 4px 10px;
+	height: auto;
+	padding: 4px 12px;
+	margin: 0;
+	line-height: 1.5;
 	color: var( --color-base, #202122 );
+	white-space: nowrap;
 	cursor: pointer;
+	background: none;
 }
 
 .eye-container .menu .item:hover {
+	color: var( --color-progressive, #36c );
 	background-color: var( --background-color-neutral-subtle, #eaecf0 );
+	box-shadow: none;
 }
 
 @media screen and ( max-width: 750px ) {
